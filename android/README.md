@@ -17,6 +17,17 @@ Muestra el [index.html](../index.html) de la raíz a pantalla completa, con la p
 6. Pulsa el botón de inicio y elige **Portarretrato > Siempre**. Así vuelve sola si algo la cierra. También se abre al encender la tablet.
 7. Pon el bloqueo de pantalla en "Ninguno". Sin esto, al abrir la galería aparece la pantalla de bloqueo y la tablet se apaga a los pocos segundos.
 
+## Recibir fotos por wifi
+
+Toca la pantalla > **Recibir por wifi** y sigue las dos indicaciones. No necesita root ni internet.
+
+- Si la laptop no puede abrir la dirección, comprueba que está en el mismo wifi. Las redes de invitados suelen aislar los equipos.
+- La app usa el puerto 8080, o el siguiente libre hasta el 8089, y solo mientras la pantalla está abierta.
+- Se cierra sola a los 10 minutos sin actividad. Tras 5 códigos equivocados no acepta ninguno durante 1 minuto.
+- La laptop reduce cada foto a `TAMANO_MAX` antes de enviarla.
+- Si la tablet cambia de dirección a mitad de un envío, abre la nueva y elige las fotos que falten.
+- Con Google Drive activado, cada sincronización rehace el orden y las recién recibidas pueden tardar más en salir.
+
 ## Alarmas y temporizador
 
 - La tablet tiene que estar encendida con el portarretrato en pantalla: la app no programa alarmas en Android.
@@ -66,6 +77,6 @@ La primera vez descarga el NDK y CMake. El APK se firma con la clave de depuraci
 ## Pruebas
 
 ```
-./gradlew testDebugUnitTest                                                      # algoritmo
+./gradlew testDebugUnitTest                                                      # batería y recepción de fotos
 docker run --rm -v "$PWD:/w:ro" node:24 python3 /w/pruebas/probar_cargador.py    # ayudante nativo, con un chip simulado
 ```

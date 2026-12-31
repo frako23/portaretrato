@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -19,8 +21,16 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 /** Muestra index.html a pantalla completa, con la pantalla siempre encendida. */
@@ -29,9 +39,12 @@ public class Principal extends Activity {
     // y localStorage persisten; todo lo de este dominio sale de assets, nunca de la red.
     private static final String HOST = "appassets.androidplatform.net";
     private static final int PEDIR_FOTOS = 1;
+    private static final int PUERTO = 8080, ULTIMO_PUERTO = 8089;
 
     private WebView web;
     private ValueCallback<Uri[]> esperandoFotos;
+    private final Recepcion recepcion = new Recepcion(SystemClock::elapsedRealtime);
+    private ServidorFotos servidor;     // solo existe mientras la recepción está abierta
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
@@ -65,6 +78,7 @@ public class Principal extends Activity {
     }
 
     @Override protected void onDestroy() {
+        cerrarRecepcion();
         web.destroy();
         super.onDestroy();
     }
@@ -114,6 +128,7 @@ public class Principal extends Activity {
             Uri u = r.getUrl();
             if (!HOST.equals(u.getHost()) || u.getPath() == null) return null;
             String ruta = u.getPath().substring(1);
+            if (ruta.startsWith("recepcion/")) return recepcion(u);
             String tipo = ruta.endsWith(".html") ? "text/html" : URLConnection.guessContentTypeFromName(ruta);
             try {
                 return new WebResourceResponse(tipo, "utf-8", getAssets().open(ruta));
@@ -127,6 +142,90 @@ public class Principal extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             return !HOST.equals(r.getUrl().getHost());
         }
+    }
+
+    /*
+     * El canal de la recepción de fotos: direcciones propias que solo alcanza la página de dentro de la app.
+     * Va aparte de Puente a propósito, que solo sirve para la batería. No corre en el hilo de la interfaz.
+     */
+    private synchronized WebResourceResponse recepcion(Uri u) {
+        switch (u.getPath().substring("/recepcion/".length())) {
+            case "abrir":
+                return abrirRecepcion(u.getQueryParameter("lado"));
+            case "cerrar":
+                cerrarRecepcion();
+                break;
+            case "foto":
+                byte[] foto = recepcion.tomar(u.getQueryParameter("id"));
+                return foto == null ? respuesta(404, "Not Found", new byte[0]) : respuesta(200, "OK", foto);
+            case "resultado":
+                recepcion.resultado(u.getQueryParameter("id"), u.getQueryParameter("r"));
+                break;
+            case "estado":
+                break;
+            default:
+                return respuesta(404, "Not Found", new byte[0]);
+        }
+        return estado(recepcion.estadoJson(direccion()));
+    }
+
+    private WebResourceResponse abrirRecepcion(String lado) {
+        cerrarRecepcion();
+        int px;
+        try {
+            px = Integer.parseInt(lado);
+        } catch (NumberFormatException e) {
+            px = 1280;
+        }
+        try (InputStream e = getAssets().open("enviar.html")) {
+            ByteArrayOutputStream pagina = new ByteArrayOutputStream();
+            byte[] t = new byte[8192];
+            for (int n = e.read(t); n >= 0; n = e.read(t)) pagina.write(t, 0, n);
+            recepcion.abrir(px);
+            servidor = new ServidorFotos(recepcion, pagina.toByteArray(), PUERTO, ULTIMO_PUERTO,
+                    new ServidorFotos.Plazos());
+            if (servidor.abrir() > 0) return estado(recepcion.estadoJson(direccion()));
+        } catch (IOException x) {
+            Log.w("Portarretrato", "no se pudo abrir la recepción", x);
+        }
+        cerrarRecepcion();
+        return estado("{\"abierta\":false,\"error\":\"puerto\"}");
+    }
+
+    private synchronized void cerrarRecepcion() {
+        if (servidor != null) servidor.cerrar();
+        servidor = null;
+        recepcion.cerrar();
+    }
+
+    /** La dirección de la tablet en la red local, o null sin wifi. Se prefiere la interfaz wlan. */
+    private String direccion() {
+        int puerto = servidor == null ? 0 : servidor.puerto();
+        if (puerto == 0) return null;
+        String otra = null;
+        try {
+            for (NetworkInterface i : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!i.isUp() || i.isLoopback()) continue;
+                for (InetAddress a : Collections.list(i.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
+                    String url = "http://" + a.getHostAddress() + ":" + puerto;
+                    if (i.getName().startsWith("wlan")) return url;
+                    otra = url;
+                }
+            }
+        } catch (SocketException e) {
+            Log.w("Portarretrato", "sin lista de redes", e);
+        }
+        return otra;
+    }
+
+    private static WebResourceResponse estado(String json) {
+        return respuesta(200, "OK", json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static WebResourceResponse respuesta(int codigo, String frase, byte[] cuerpo) {
+        return new WebResourceResponse("text/plain", "utf-8", codigo, frase,
+                Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(cuerpo));
     }
 
     private final class Dialogos extends WebChromeClient {

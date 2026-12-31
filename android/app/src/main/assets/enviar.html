@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enviar fotos al portarretrato</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0 auto; max-width:40rem; padding:1.5rem; background:#111; color:#eee; font:16px/1.5 system-ui, sans-serif; }
+  h1 { font-size:1.4rem; }
+  [hidden] { display:none !important; }
+  input, button { font:inherit; border-radius:.5rem; border:0; padding:.6rem 1.2rem; }
+  input[type=text] { width:12rem; font-size:2rem; text-align:center; letter-spacing:.15em; background:#222; color:#fff; border:1px solid #555; }
+  button { background:#1e88e5; color:#fff; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  #zona { border:2px dashed #555; border-radius:1rem; padding:2.5rem 1rem; text-align:center; }
+  #zona.encima { border-color:#1e88e5; background:#16222e; }
+  .aviso { color:#ffb300; min-height:1.5em; }
+  #resumen { font-weight:700; }
+  #lista { list-style:none; padding:0; }
+  #lista li { display:flex; justify-content:space-between; gap:1rem; border-bottom:1px solid #333; padding:.3rem 0; }
+  #lista .nombre { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  #lista .estado { flex:none; max-width:65%; text-align:right; color:#aaa; }
+  li.guardada .estado { color:#66d17a !important; }
+  li.rechazada .estado { color:#ff7b7b !important; }
+  li.pendiente .estado { color:#ffb300 !important; }
+</style>
+</head>
+<body>
+<h1>Enviar fotos al portarretrato</h1>
+
+<section id="entrar" hidden>
+  <p>Escribe el código que muestra la tablet.</p>
+  <form id="formCodigo">
+    <input id="codigo" type="text" inputmode="numeric" autocomplete="off" aria-label="Código de 6 cifras">
+    <button id="botonEntrar" type="submit">Entrar</button>
+  </form>
+</section>
+
+<p class="aviso" id="mensaje" role="status"></p>
+
+<section id="elegir" hidden>
+  <div id="zona">
+    <p>Arrastra aquí las fotos</p>
+    <button type="button" id="botonElegir">Elegir fotos</button>
+    <input type="file" id="archivos" accept="image/*" multiple hidden>
+  </div>
+</section>
+
+<section id="envio" hidden>
+  <p id="resumen"></p>
+  <button type="button" id="reintentar" hidden>Reintentar</button>
+  <ul id="lista"></ul>
+</section>
+
+<script>
+'use strict';
+(() => {
+  const PESO_MAXIMO = 30 * 1024 * 1024;
+  const SIN_CONEXION = 'Se perdió la conexión con la tablet. Comprueba que la pantalla de recepción sigue abierta.';
+  const CERRADA = 'La recepción se cerró. Escribe el código nuevo.';
+  const TEXTOS = { espera: 'En espera', enviando: 'Enviando…', guardada: 'Guardada', pendiente: 'Pendiente' };
+
+  const $ = id => document.getElementById(id);
+  const leer = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  const anotar = (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} };
+
+  let llave = leer('llave'), lado = Number(leer('lado')) || 1280;
+  const fotos = [];
+  let enviando = false, cuentaAtras = 0, sinConexion = false;
+
+  const mensaje = t => { $('mensaje').textContent = t; };
+
+  function pintarSecciones() {
+    $('entrar').hidden = !!llave;
+    $('elegir').hidden = !llave;
+    $('envio').hidden = !fotos.length;
+  }
+
+  function pintarResumen() {
+    const cuantas = e => fotos.filter(f => f.estado === e).length;
+    const rechazadas = cuantas('rechazada');
+    $('resumen').textContent = 'Guardadas ' + cuantas('guardada') + ' de ' + fotos.length +
+      (rechazadas ? ' · ' + rechazadas + ' rechazada' + (rechazadas === 1 ? '' : 's') : '');
+    $('reintentar').hidden = enviando || !llave || !(cuantas('pendiente') || cuantas('espera'));
+  }
+
+  function poner(f, estado, motivo) {
+    f.estado = estado;
+    f.fila.className = estado;
+    f.fila.lastChild.textContent = motivo || TEXTOS[estado];
+    pintarResumen();
+  }
+
+  /* ---- Entrar con el código ---- */
+  function olvidarLlave(texto) {
+    llave = null;
+    anotar('llave', null);
+    pintarSecciones();
+    pintarResumen();
+    mensaje(texto);
+    $('codigo').value = '';
+    $('codigo').focus();
+  }
+
+  function pedir(ruta, opciones, ms) {
+    const corte = new AbortController(), t = setTimeout(() => corte.abort(), ms);
+    return fetch(ruta, Object.assign({ cache: 'no-store', signal: corte.signal }, opciones))
+      .finally(() => clearTimeout(t));
+  }
+
+  function esperar(segundos) {
+    clearInterval(cuentaAtras);
+    $('botonEntrar').disabled = true;
+    const paso = () => {
+      if (segundos > 0) { mensaje('Demasiados intentos. Espera ' + segundos-- + ' segundos'); return; }
+      clearInterval(cuentaAtras);
+      $('botonEntrar').disabled = false;
+      mensaje('');
+    };
+    paso();
+    cuentaAtras = setInterval(paso, 1000);
+  }
+
+  $('codigo').addEventListener('input', () => {
+    $('codigo').value = $('codigo').value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  $('formCodigo').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const codigo = $('codigo').value;
+    if (codigo.length !== 6) { mensaje('El código tiene 6 cifras'); return; }
+    try {
+      const r = await pedir('entrar', { method: 'POST', headers: { 'X-Codigo': codigo } }, 10000);
+      if (r.status === 403) { mensaje('Ese código no es correcto'); $('codigo').select(); return; }
+      if (r.status === 429) { esperar((await r.json()).segundos); return; }
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      llave = d.llave;
+      lado = d.lado;
+      anotar('llave', llave);
+      anotar('lado', String(lado));
+      mensaje('');
+      pintarSecciones();
+      reintentar();
+    } catch (e) {
+      mensaje(SIN_CONEXION);
+    }
+  });
+
+  /* ---- Elegir ---- */
+  function nuevoId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function agregar(archivos) {
+    for (const archivo of archivos) {
+      const fila = document.createElement('li'), nombre = document.createElement('span'), estado = document.createElement('span');
+      nombre.className = 'nombre';
+      nombre.textContent = archivo.name;
+      estado.className = 'estado';
+      fila.append(nombre, estado);
+      $('lista').appendChild(fila);
+      const f = { archivo, fila, id: nuevoId() };
+      fotos.push(f);
+      poner(f, 'espera');
+    }
+    pintarSecciones();
+    reintentar();
+  }
+
+  $('botonElegir').addEventListener('click', () => $('archivos').click());
+  $('archivos').addEventListener('change', () => { agregar($('archivos').files); $('archivos').value = ''; });
+  // Soltar un archivo fuera de la zona no debe abrirlo en el navegador.
+  addEventListener('dragover', ev => ev.preventDefault());
+  addEventListener('drop', ev => ev.preventDefault());
+  $('zona').addEventListener('dragover', () => $('zona').classList.add('encima'));
+  $('zona').addEventListener('dragleave', () => $('zona').classList.remove('encima'));
+  $('zona').addEventListener('drop', ev => {
+    $('zona').classList.remove('encima');
+    if (llave) agregar(ev.dataTransfer.files);
+  });
+
+  /* ---- Preparar ---- */
+  async function motivoDeRechazo(archivo) {
+    if (archivo.size > PESO_MAXIMO) return 'Pasa de 30 MB';
+    const b = new Uint8Array(await archivo.slice(0, 16).arrayBuffer());
+    const letras = (desde, n) => String.fromCharCode.apply(null, b.subarray(desde, desde + n));
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return null;                    // JPG
+    if (b[0] === 0x89 && letras(1, 3) === 'PNG') return null;
+    if (letras(0, 4) === 'RIFF' && letras(8, 4) === 'WEBP') return null;
+    if (letras(4, 4) === 'ftyp') {
+      if (/^avi/.test(letras(8, 4))) return 'Formato AVIF: conviértela a JPG';
+      if (/^(hei|hev|mif1|msf1)/.test(letras(8, 4))) return 'Formato HEIC: conviértela a JPG';
+    }
+    return 'No es una foto JPG, PNG o WebP';
+  }
+
+  // La tablet tiene poca memoria: la foto viaja ya reducida. El navegador respeta la orientación al dibujar.
+  function reducir(archivo) {
+    return new Promise((bien, mal) => {
+      const url = URL.createObjectURL(archivo), img = new Image();
+      img.onload = () => {
+        const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * escala));
+        c.height = Math.max(1, Math.round(img.naturalHeight * escala));
+        const x = c.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        const datos = c.toDataURL('image/jpeg', 0.85);
+        datos.indexOf('data:image/jpeg') === 0 ? bien(datos) : mal(new Error('sin imagen'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('ilegible')); };
+      img.src = url;
+    });
+  }
+
+  /* ---- Enviar, de una en una ---- */
+
+  /** @return true si la cola puede seguir. */
+  async function enviar(f) {
+    poner(f, 'enviando');
+    let datos;
+    try {
+      const motivo = await motivoDeRechazo(f.archivo);
+      if (motivo) { poner(f, 'rechazada', motivo); return true; }
+      datos = await reducir(f.archivo);
+    } catch (e) {
+      poner(f, 'rechazada', 'El archivo está dañado');
+      return true;
+    }
+    let r;
+    try {
+      r = await pedir('foto', { method: 'POST', body: datos,
+        headers: { 'X-Llave': llave, 'X-Foto': f.id, 'Content-Type': 'text/plain' } }, 150000);
+    } catch (e) {
+      poner(f, 'pendiente');
+      mensaje(SIN_CONEXION);
+      return false;
+    }
+    if (r.status === 200) poner(f, 'guardada');
+    else if (r.status === 422) poner(f, 'rechazada', 'La tablet no pudo abrirla');
+    else if (r.status === 400 || r.status === 411 || r.status === 413) poner(f, 'rechazada', 'La tablet no la aceptó');
+    else {
+      poner(f, 'pendiente');
+      if (r.status === 401) olvidarLlave(CERRADA);
+      else if (r.status === 507) {
+        const faltan = fotos.filter(x => x.estado === 'pendiente' || x.estado === 'espera').length;
+        mensaje('La tablet no tiene espacio. Quedan ' + faltan + ' fotos sin enviar.');
+      } else mensaje('La tablet no pudo guardar la foto. Comprueba la pantalla de recepción y reintenta.');
+      return false;
+    }
+    return true;
+  }
+
+  async function reintentar() {
+    if (enviando || !llave) return;
+    for (const f of fotos) if (f.estado === 'pendiente') poner(f, 'espera');
+    enviando = true;
+    mensaje('');
+    pintarResumen();
+    try {
+      let f;
+      while (llave && (f = fotos.find(x => x.estado === 'espera'))) if (!await enviar(f)) break;
+    } finally {
+      enviando = false;
+      pintarResumen();
+    }
+  }
+  $('reintentar').addEventListener('click', reintentar);
+
+  addEventListener('beforeunload', ev => {
+    if (fotos.some(f => f.estado !== 'guardada' && f.estado !== 'rechazada')) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+
+  /* Sin envíos en marcha, avisa enseguida si la recepción se cerró. */
+  async function revisar() {
+    if (!llave || enviando) return;
+    try {
+      const r = await pedir('estado', { headers: { 'X-Llave': llave } }, 4000);
+      if (r.status === 401) olvidarLlave(CERRADA);
+      else if (sinConexion) mensaje('');
+      sinConexion = false;
+    } catch (e) {
+      sinConexion = true;
+      mensaje(SIN_CONEXION);
+    }
+  }
+  setInterval(revisar, 5000);
+
+  pintarSecciones();
+  revisar();
+})();
+</script>
+</body>
+</html>

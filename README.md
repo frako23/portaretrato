@@ -12,6 +12,7 @@ También hay una **app Android** en [android/](android/README.md) que muestra es
 - Reloj (12/24 h, con o sin segundos).
 - Presentación de fotos aleatoria con fundido cruzado.
 - Fotos guardadas en el dispositivo (IndexedDB), reducidas automáticamente y con orientación EXIF corregida.
+- Recibir fotos de una laptop por wifi, desde su navegador y sin instalar nada (solo con la app Android).
 - Modo noche: atenúa la pantalla en un horario configurable.
 - Alarmas (hasta 10, con días de repetición y nombre), temporizador y cronómetro. Funcionan sin internet y se conservan si la tablet se reinicia.
 - Sincronización opcional con Google Calendar y Google Drive mediante Apps Script.
@@ -27,6 +28,17 @@ También hay una **app Android** en [android/](android/README.md) que muestra es
 5. Una alarma o un temporizador que llega a su hora ocupa toda la pantalla y suena hasta 10 minutos. Usa **Probar sonido** para ajustar el volumen antes.
 
 El portarretrato tiene que estar encendido y en pantalla. En un navegador normal (sin la app Android), el sonido puede quedar bloqueado después de cada recarga hasta que toques la pantalla; el aviso lo dice.
+
+## Pasar fotos desde una laptop
+
+Solo con la app Android, con la tablet y la laptop en el mismo wifi:
+
+1. Toca la pantalla y elige **Recibir por wifi**. Aparecen una dirección y un código de 6 cifras.
+2. Abre la dirección en el navegador de la laptop y escribe el código.
+3. Arrastra las fotos (JPG, PNG o WebP, hasta 30 MB cada una). Las HEIC de iPhone hay que convertirlas a JPG.
+4. Toca **Cerrar** en la tablet. Las nuevas son las siguientes en salir.
+
+La recepción solo está abierta mientras se ve esa pantalla, y se cierra sola tras 10 minutos sin actividad. Desde la laptop solo se pueden añadir fotos. **No la uses en un wifi público**: las fotos y el código viajan sin cifrar.
 
 ## Configuración
 

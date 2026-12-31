@@ -129,6 +129,14 @@
   #tempUso { display:none; -webkit-box-flex:1; -webkit-flex:1; flex:1; -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; }
   .gigante { font-size:22vh; font-weight:700; line-height:1.1; font-family:"Roboto Mono","Droid Sans Mono","DejaVu Sans Mono",monospace; }
 
+  /* ---- Recibir fotos por wifi ---- */
+  #abrirRecibir { display:none; }
+  #recibir.activa { -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+  .paso { color:#aaa; margin-top:2vh; }
+  #recDir { font-size:7vh; font-weight:700; line-height:1.3; word-break:break-all; -webkit-user-select:text; user-select:text; }
+  #recCodigo { font-size:13vh; font-weight:700; line-height:1.2; font-family:"Roboto Mono","Droid Sans Mono","DejaVu Sans Mono",monospace; }
+  #recAyuda { color:#888; font-size:2.8vh; margin-top:2vh; }
+
   #confirma { z-index:25; background:rgba(0,0,0,0.85); padding:4vh 6vw; font-size:4vh;
     -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
   #confirmaTexto { margin-bottom:4vh; }
@@ -165,6 +173,8 @@
     #avisoLista .grande { font-size:20vw; }
     #avisoLista.varios .grande { font-size:12vw; }
     #cuentas { font-size:2.2vh; }
+    #recDir { font-size:5vw; }
+    #recCodigo { font-size:14vw; }
   }
 </style>
 </head>
@@ -201,6 +211,7 @@
   <div class="info" id="info">0 fotos guardadas</div>
   <div class="info" id="cuidado"></div>
   <label for="archivo" class="boton principal">Agregar fotos</label>
+  <button class="boton" id="abrirRecibir">Recibir por wifi</button>
   <button class="boton" id="quitar">Quitar esta foto</button>
   <button class="boton peligro" id="borrar">Borrar todas</button>
   <button class="boton" id="cerrar">Cerrar</button>
@@ -247,6 +258,18 @@
   <div class="hoja" id="crono">
     <div class="gigante" id="cronoHora"></div>
     <div><button class="boton principal" id="cronoIniciar">Iniciar</button><button class="boton" id="cronoCero">Reiniciar</button></div>
+  </div>
+
+  <div class="hoja" id="recibir">
+    <div id="recDatos">
+      <div class="paso">En el navegador de tu laptop abre</div>
+      <div id="recDir"></div>
+      <div class="paso">Escribe este código</div>
+      <div id="recCodigo"></div>
+      <div class="mensaje" id="recEstado"></div>
+      <div id="recAyuda">Los dos equipos tienen que estar en el mismo wifi. En una red de invitados puede no funcionar.</div>
+    </div>
+    <div class="mensaje" id="recMsg"></div>
   </div>
 </div>
 <div id="confirma">
@@ -421,10 +444,17 @@
     rq.onsuccess = function () { cb(rq.result || null); };
     rq.onerror = function () { cb(null); };
   }
+  // cb(clave) cuando la foto quedó guardada de verdad, o cb(null, 'lleno' | 'fallo')
   function guardarFoto(datos, cb) {
-    var rq = tienda('readwrite').add(datos);
-    rq.onsuccess = function () { cb(rq.result); };
-    rq.onerror = function () { cb(null); };
+    function motivo(e) { return e && e.name === 'QuotaExceededError' ? 'lleno' : 'fallo'; }
+    var clave = null, error = null;
+    try {
+      var tx = db.transaction('fotos', 'readwrite'), rq = tx.objectStore('fotos').add(datos);
+      rq.onsuccess = function () { clave = rq.result; };
+      rq.onerror = function () { error = rq.error; };
+      tx.oncomplete = function () { cb(clave); };
+      tx.onabort = function () { cb(null, motivo(tx.error || error)); };
+    } catch (e) { cb(null, motivo(e)); }
   }
 
   /* ---------------- Importar fotos de la galería ---------------- */
@@ -1008,16 +1038,17 @@
 
   /* --- Pantallas de herramienta --- */
   var pantalla = null, tHerr = null, tRapido = null;
-  var TITULOS = { alarmas: 'Alarmas', editar: 'Alarma', temp: 'Temporizador', crono: 'Cronómetro' };
+  var TITULOS = { alarmas: 'Alarmas', editar: 'Alarma', temp: 'Temporizador', crono: 'Cronómetro', recibir: 'Recibir por wifi' };
   function mantenerHerr() {
     clearTimeout(tHerr);
-    if (!pantalla) return;
+    if (!pantalla || pantalla === 'recibir') return;   // la recepción la cierra la app
     var enMarcha = (pantalla === 'temp' && tiempo.temporizador.estado === 'marcha') || (pantalla === 'crono' && tiempo.cronometro.estado === 'marcha');
     tHerr = setTimeout(cerrarHerr, enMarcha ? 300000 : 60000);
   }
   function mostrarHoja(nombre) {
-    var hojas = ['alarmas', 'editar', 'temp', 'crono'];
-    for (var i = 0; i < 4; i++) $(hojas[i]).className = 'hoja' + (hojas[i] === nombre ? ' activa' : '');
+    var hojas = ['alarmas', 'editar', 'temp', 'crono', 'recibir'];
+    for (var i = 0; i < hojas.length; i++) $(hojas[i]).className = 'hoja' + (hojas[i] === nombre ? ' activa' : '');
+    if (pantalla === 'recibir' && nombre !== 'recibir') dejarRecepcion();
     pantalla = nombre;
     $('herrTit').textContent = TITULOS[nombre];
     $('herr').className = 'abierto';
@@ -1040,6 +1071,7 @@
   }
   function cerrarHerr() {
     clearTimeout(tHerr); clearInterval(tRapido); tRapido = null;
+    if (pantalla === 'recibir') dejarRecepcion();
     pantalla = null;
     $('herr').className = '';
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -1251,6 +1283,118 @@
     });
   }
 
+  /* ---------------- Recibir fotos por wifi (solo en la app Android) ---------------- */
+  // La app lleva el servidor y sus reglas; aquí se pregunta, se guarda cada foto y se muestra.
+  var recSerie = 0, recPreguntando = false, recGuardando = false, recLleno = false, recNuevas = [];
+
+  function pedirRec(ruta, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'recepcion/' + ruta, true);
+    x.timeout = 10000;
+    x.onreadystatechange = function () {
+      if (x.readyState === 4 && cb) cb(x.status === 200 ? x.responseText : null);
+    };
+    x.send();
+  }
+  function leerEstado(texto) { try { return JSON.parse(texto); } catch (e) { return null; } }
+  function ponerTexto(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+
+  function abrirRecibir() {
+    cerrarPanel();
+    clearInterval(tRapido); tRapido = null;
+    mostrarHoja('recibir');
+    mantenerHerr();
+    recLleno = false;
+    recPreguntando = false;
+    var serie = ++recSerie;
+    $('recDatos').style.display = 'none';
+    ponerTexto('recMsg', '');
+    pedirRec('abrir?lado=' + CONFIG.TAMANO_MAX, function (texto) {
+      if (serie !== recSerie) return;
+      var d = leerEstado(texto);
+      pintarRecibir(d);
+      if (d && d.abierta) tRapido = setInterval(preguntarRec, 250);
+    });
+  }
+  function preguntarRec() {
+    if (recPreguntando) return;
+    recPreguntando = true;
+    var serie = recSerie;
+    pedirRec('estado', function (texto) {
+      if (serie !== recSerie) return;
+      recPreguntando = false;
+      var d = leerEstado(texto);
+      if (!d) return;
+      if (!d.abierta) { cerrarHerr(); return; }   // se cerró sola
+      pintarRecibir(d);
+      if (d.pendiente && !recGuardando) recoger(d.pendiente);
+    });
+  }
+  function pintarRecibir(d) {
+    var hay = !!(d && d.abierta && d.direccion), msg = '';
+    if (!d || !d.abierta) msg = 'No se pudo abrir la recepción. Ciérrala y vuelve a intentarlo.';
+    else if (!d.direccion) msg = 'Conecta la tablet al wifi para recibir fotos.';
+    else if (recLleno) msg = 'No queda espacio en la tablet. Las fotos ya guardadas siguen aquí.';
+    $('recDatos').style.display = hay ? 'block' : 'none';
+    ponerTexto('recMsg', msg);
+    if (!hay) return;
+    ponerTexto('recDir', d.direccion);
+    ponerTexto('recCodigo', d.codigo.slice(0, 3) + ' ' + d.codigo.slice(3));
+    var n = d.recibidas;
+    ponerTexto('recEstado', d.recibiendo ? 'Recibiendo…' : n ? n + (n === 1 ? ' foto recibida' : ' fotos recibidas') :
+      d.equipos ? 'Laptop conectada' : 'Esperando fotos…');
+  }
+  // Al salir de la pantalla: cierra el puerto y las nuevas pasan a ser las siguientes de la presentación.
+  function dejarRecepcion() {
+    recSerie++;
+    clearInterval(tRapido); tRapido = null;
+    pedirRec('cerrar');
+    ponerEnCola();
+  }
+  function ponerEnCola() {
+    if (!recNuevas.length) return;
+    var resto = [];
+    for (var i = 0; i < cola.length; i++) if (recNuevas.indexOf(cola[i]) < 0) resto.push(cola[i]);
+    cola = barajar(recNuevas).concat(resto);
+    recNuevas = [];
+  }
+  // Una foto ya entregada se termina de guardar aunque se cierre la pantalla.
+  function recoger(id) {
+    recGuardando = true;
+    function terminar(resultado) {
+      if (resultado === 'lleno') recLleno = true;
+      else if (resultado === 'guardada') recLleno = false;
+      pedirRec('resultado?id=' + id + '&r=' + resultado, function () { recGuardando = false; });
+    }
+    pedirRec('foto?id=' + id, function (texto) {
+      if (!texto) { recGuardando = false; return; }
+      var img = new Image();
+      img.onerror = function () { terminar('ilegible'); };
+      img.onload = function () {
+        try {
+          if (!db) { terminar('fallo'); return; }
+          var grande = Math.max(img.width, img.height) > CONFIG.TAMANO_MAX;
+          guardarFoto(grande ? reducir(img, 1) : texto, function (clave, error) {
+            if (clave === null) { terminar(error); return; }
+            var f = { clave: clave };
+            fotos.push(f);
+            if (pantalla === 'recibir') recNuevas.push(f); else cola.push(f);
+            actualizarVacio();
+            if (!capaVisible) siguienteFoto(0);
+            terminar('guardada');
+          });
+        } catch (e) { terminar('fallo'); }
+      };
+      img.src = texto;
+    });
+  }
+  function iniciarRecepcion() {
+    if (!APP) return;   // una página en un navegador no puede recibir conexiones
+    $('abrirRecibir').style.display = 'inline-block';
+    $('abrirRecibir').addEventListener('click', abrirRecibir);
+    pedirRec('cerrar');   // tras una recarga no queda ninguna recepción abierta
+  }
+
   /* ---------------- Google Calendar (opcional, vía Codigo.gs) ---------------- */
   function jsonp(url, ok, falla) {
     var nombre = 'pr_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
@@ -1343,6 +1487,7 @@
   iniciarBateria();
   if (CONFIG.AJUSTE_FOTO === 'contain') document.body.className = 'completa';
   try { iniciarTiempo(); } catch (e) {}
+  try { iniciarRecepcion(); } catch (e) {}
   tic();
   setInterval(tic, 1000);
   for (var i = 0; i < CONFIG.FOTOS_LOCALES.length; i++) fotos.push({ src: encodeURI(CONFIG.FOTOS_LOCALES[i]) });
