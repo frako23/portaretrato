@@ -18,6 +18,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -32,7 +33,8 @@ public class ServicioBateria extends Service {
     private static final long REINTENTO_FALLO_MS = 60 * 60000;
     private static final long ESPERA_ROOT_MS = 60000;   // tiempo para aceptar el diálogo de root
     private static final long COMPROBAR_MS = 120000;    // lo que tarda la corriente media en asentarse
-    private static final int MA_ENTRANDO = 100, MA_SALIENDO = -60;
+    // Con la carga suspendida deberían ser ~0 mA. Por el USB de un PC, cargando con la pantalla encendida, solo entran ~70.
+    private static final int MA_ENTRANDO = 30, MA_SALIENDO = -60;
 
     /** Último estado para la página, en JSON. Lo lee el puente JavaScript desde otro hilo. */
     private static volatile String ultimo = "null";
@@ -185,11 +187,13 @@ public class ServicioBateria extends Service {
         Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (b == null) return null;
         int escala = Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+        // En esta tablet viene en mA. Si el equipo no lo informa llega un número absurdo.
+        int ma = getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE);
         return new Cuidador.Lectura(
                 b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0,
                 b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / escala,
                 b.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0),
-                0,
+                Math.abs((long) ma) > 5000 ? 0 : ma,
                 b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0));
     }
 
@@ -198,7 +202,7 @@ public class ServicioBateria extends Service {
         if (l == null) return;
         try {
             ultimo = new JSONObject()
-                    .put("nivel", l.soc)
+                    .put("nivel", cuidador.nivel(l))
                     .put("cargando", estado == null ? l.enchufada : estado == Cuidador.Estado.CARGANDO)
                     .put("texto", describir(l, estado))
                     .toString();
@@ -208,20 +212,25 @@ public class ServicioBateria extends Service {
     }
 
     private String describir(Cuidador.Lectura l, Cuidador.Estado estado) {
-        String t = "Batería " + l.soc + " % · " + l.mv / 1000 + "." + String.valueOf(1000 + l.mv % 1000).substring(1, 3)
-                + " V · " + Math.round(l.temp / 10f) + " °C. ";
+        boolean creible = cuidador.medidorCreible(l);
+        String t = "Batería " + (creible ? l.soc + " %" : "≈" + cuidador.nivel(l) + " % (el medidor marca " + l.soc + " %)")
+                + " · " + voltios(l.mv) + " · " + Math.round(l.temp / 10f) + " °C. ";
+        String max = creible ? cuidador.max() + " %" : voltios(Cuidador.MV_LLENA);
+        String min = creible ? cuidador.min() + " %" : voltios(Cuidador.MV_VACIA);
         if (estado == null) return t + "Sin control de carga: " + (cuidar ? problema : "desactivado en CONFIG") + ".";
         switch (estado) {
             case SIN_CABLE: return t + "Desconectada del cargador.";
-            case CARGANDO: return t + "Cargando hasta " + cuidador.max() + " %.";
+            case CARGANDO: return t + "Cargando hasta " + max + ".";
             case PAUSA_TEMPERATURA: return t + "Carga en pausa por la temperatura.";
             default: break;
         }
         if (!asentada()) return t + "Carga suspendida.";
-        if (l.ma < MA_SALIENDO) return t + "En reposo hasta " + cuidador.min() + " %, usando la batería (" + -l.ma + " mA).";
+        if (l.ma < MA_SALIENDO) return t + "En reposo hasta " + min + ", usando la batería (" + -l.ma + " mA).";
         // Alimentada por el cargador la batería no baja sola: si está alta, hay que gastarla una vez.
-        if (l.soc > cuidador.max() + 5)
-            return t + "En reposo, pero alta: desconecta el cargador hasta que baje a " + cuidador.max() + " %.";
+        if (creible ? l.soc > cuidador.max() + 5 : l.mvReposo() > Cuidador.MV_LLENA + 40)
+            return t + "En reposo, pero alta: desconecta el cargador hasta que baje a " + max + ".";
         return t + "En reposo: la tablet funciona con el cargador.";
     }
+
+    private static String voltios(int mv) { return String.format(Locale.US, "%.2f V", mv / 1000f); }
 }

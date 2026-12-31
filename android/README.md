@@ -26,6 +26,7 @@ Con el cargador puesto, toca la pantalla: el panel muestra el estado de la bater
 | *En reposo: la tablet funciona con el cargador* | Lo ideal: la batería ni se carga ni se gasta. |
 | *En reposo hasta 50 %, usando la batería (N mA)* | La placa no alimenta la tablet con la carga suspendida. La batería oscila entre los dos límites. |
 | *En reposo, pero alta: desconecta el cargador…* | Estaba muy cargada y no baja sola. Hazlo una vez. |
+| *≈24 % (el medidor marca 99 %)* | El medidor está descalibrado. La app estima la carga por el voltaje y se guía por él. |
 | *Sin control de carga: …* | No hay root, el chip es otro o no obedeció. La carga queda como la maneja Android. |
 
 Para ver el registro: `adb logcat -s Portarretrato`.
@@ -36,6 +37,7 @@ Una batería de litio siempre enchufada se degrada por pasar meses al 100 % y co
 
 - Carga hasta `BATERIA_MAX` (60 %), suspende la carga y no la reanuda hasta `BATERIA_MIN` (50 %). Se cambian en `CONFIG`, en [index.html](../index.html).
 - Por voltaje, aunque el porcentaje diga otra cosa: no pasa de 4.10 V y siempre carga por debajo de 3.60 V.
+- Si el medidor de la batería está descalibrado (difiere más de 25 puntos de lo que indica el voltaje), no usa los porcentajes: carga hasta 3.92 V y no la reanuda hasta 3.80 V, más o menos entre 65 % y 40 %. Es habitual en baterías viejas: una GT-P3113 real marcaba 99 % con 3.75 V, que es un 20-35 %.
 - Pausa la carga a 45 °C o más (sigue por debajo de 40 °C) y a 5 °C o menos (sigue por encima de 8 °C).
 
 Un ejecutable pequeño, [cargador.c](app/src/main/jni/cargador.c), corre como root y cambia un solo registro (`0x05`) del chip de carga SMB136 por I2C, porque el kernel no ofrece otro control. Si la app se cierra, se cuelga o falla, restaura la carga normal. **Si alguna vez la tablet no carga, desconecta y vuelve a conectar el cable**: el kernel reescribe ese registro.

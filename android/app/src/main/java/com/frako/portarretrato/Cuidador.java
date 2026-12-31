@@ -7,8 +7,8 @@ package com.frako.portarretrato;
  * Por eso se carga solo hasta {@code max}, se deja en reposo y no se vuelve a cargar hasta {@code min};
  * y no se carga con la batería caliente o fría.
  *
- * El voltaje acompaña siempre al porcentaje: en baterías viejas el medidor se descalibra, y el
- * voltaje es lo que de verdad daña la celda.
+ * En baterías viejas el medidor se descalibra (en la tablet real marcaba 99 % con 3.75 V, que es un
+ * 20-35 %). Por eso se compara con el voltaje y, si se contradicen, manda el voltaje.
  */
 final class Cuidador {
     enum Estado { SIN_CABLE, CARGANDO, REPOSO, PAUSA_TEMPERATURA }
@@ -27,13 +27,36 @@ final class Cuidador {
             this.ma = ma;
             this.temp = temp;
         }
+
+        /** Voltaje aproximado sin la caída (o subida) que produce la corriente. */
+        int mvReposo() { return mv - ma * MILIOHMIOS / 1000; }
+
+        /** Porcentaje según la curva típica de una celda de 4.20 V. Es aproximado, sobre todo entre 30 y 60. */
+        int socPorVoltaje() {
+            int v = mvReposo();
+            if (v <= CURVA[0]) return 0;
+            for (int i = 1; i < CURVA.length; i++)
+                if (v < CURVA[i]) return (int) ((i - 1 + (v - CURVA[i - 1]) / (double) (CURVA[i] - CURVA[i - 1])) * 5);
+            return 100;
+        }
     }
+
+    private static final int[] CURVA = {   // mV en reposo a 0, 5, 10... 100 %
+            3270, 3610, 3690, 3710, 3730, 3750, 3770, 3790, 3800, 3820, 3840,
+            3850, 3870, 3910, 3950, 3980, 4020, 4080, 4110, 4150, 4200};
+    private static final int MILIOHMIOS = 150;    // resistencia interna supuesta
+    private static final int MV_LEGIBLE = 2500;   // menos que esto no es una medida (p. ej. el emulador da 0)
+    // Puntos de diferencia con el voltaje para dejar de creer al medidor, y para volver a creerle.
+    static final int DISCREPANCIA = 25, ACUERDO = 15;
 
     // Voltajes de una celda de 4.20 V
     static final int MV_TOPE = 4100;          // no seguir cargando, diga lo que diga el porcentaje
-    static final int MV_LLENO_MINIMO = 3750;  // por debajo no me creo que ya llegó a max
-    static final int MV_RECARGA = 3900;       // por encima no me creo que ya bajó a min
     static final int MV_BAJO = 3600;          // cargar, diga lo que diga el porcentaje
+    // Límites en reposo cuando el medidor no es creíble (~65 % y ~40 %).
+    static final int MV_LLENA = 3920, MV_VACIA = 3800;
+    // Si la resistencia real es mayor que la supuesta, el voltaje salta al cambiar: esperar 10 min (de 20 s).
+    // El tope, el mínimo y la temperatura no esperan.
+    static final int CICLOS_MINIMOS = 30;
 
     // Temperaturas. El kernel tiene su propio corte más permisivo: 50 °C y -5 °C.
     static final int CALOR_PARA = 450, CALOR_SIGUE = 400;
@@ -42,6 +65,8 @@ final class Cuidador {
 
     private int max = 60, min = 50;
     private Estado estado = Estado.SIN_CABLE;
+    private int ciclos;   // cuántos lleva en este estado
+    private boolean creible = true;
 
     /** Acota los límites a valores sensatos: max entre 40 y 80, min entre 30 y max - 5. */
     void limites(int nuevoMin, int nuevoMax) {
@@ -53,24 +78,39 @@ final class Cuidador {
     int min() { return min; }
     Estado estado() { return estado; }
 
+    /** Con histéresis: si no, en la frontera pasaría de un criterio a otro y la carga alternaría. */
+    boolean medidorCreible(Lectura l) {
+        creible = l.mv < MV_LEGIBLE || Math.abs(l.soc - l.socPorVoltaje()) <= (creible ? DISCREPANCIA : ACUERDO);
+        return creible;
+    }
+
+    /** El mejor porcentaje disponible. */
+    int nivel(Lectura l) { return medidorCreible(l) ? l.soc : l.socPorVoltaje(); }
+
     /** @return true si se debe permitir la carga normal, false si hay que suspenderla. */
     boolean decidir(Lectura l) {
-        estado = siguiente(l);
+        Estado nuevo = siguiente(l);
+        ciclos = nuevo == estado ? ciclos + 1 : 0;
+        estado = nuevo;
         return estado == Estado.CARGANDO || estado == Estado.SIN_CABLE;
     }
 
     private Estado siguiente(Lectura l) {
         if (!l.enchufada) return Estado.SIN_CABLE;
 
-        boolean critica = l.soc <= SOC_CRITICO || l.mv <= MV_BAJO;
+        boolean critica = nivel(l) <= SOC_CRITICO || l.mv <= MV_BAJO;
         boolean pausada = estado == Estado.PAUSA_TEMPERATURA;
         boolean calor = l.temp >= (pausada ? CALOR_SIGUE : CALOR_PARA);
         boolean frio = l.temp <= (pausada ? FRIO_SIGUE : FRIO_PARA);
         if (frio || (calor && !critica)) return Estado.PAUSA_TEMPERATURA;
 
-        boolean vacia = l.mv <= MV_BAJO || (l.soc <= min && l.mv < MV_RECARGA);
-        boolean llena = l.mv >= MV_TOPE || (l.soc >= max && l.mv >= MV_LLENO_MINIMO);
-        if (estado == Estado.CARGANDO) return llena ? Estado.REPOSO : Estado.CARGANDO;
-        return vacia ? Estado.CARGANDO : Estado.REPOSO;
+        boolean cargando = estado == Estado.CARGANDO;
+        if (l.mv >= MV_TOPE) return Estado.REPOSO;
+        if (l.mv <= MV_BAJO) return Estado.CARGANDO;
+
+        if (ciclos < CICLOS_MINIMOS && (cargando || estado == Estado.REPOSO)) return estado;
+        int v = l.mvReposo();
+        if (cargando) return (creible ? l.soc >= max : v >= MV_LLENA) ? Estado.REPOSO : estado;
+        return (creible ? l.soc <= min : v <= MV_VACIA) ? Estado.CARGANDO : Estado.REPOSO;
     }
 }
