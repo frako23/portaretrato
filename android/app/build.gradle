@@ -1,0 +1,93 @@
+import javax.inject.Inject
+
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.frako.portarretrato'
+    compileSdk 35
+    buildToolsVersion '35.0.1'
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'com.frako.portarretrato'
+        minSdk 24
+        // La tablet usa Android 7.1 (API 25) y la app no va a Play Store.
+        targetSdk 25
+        versionCode 1
+        versionName '1.0'
+        externalNativeBuild {
+            cmake { targets 'cargador' }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Firma con la clave de depuración de este PC: basta para instalarla por USB.
+            signingConfig signingConfigs.debug
+            ndk { abiFilters 'armeabi-v7a' }
+        }
+        debug {
+            // x86 solo para probar en el emulador
+            ndk { abiFilters 'armeabi-v7a', 'x86' }
+        }
+    }
+
+    externalNativeBuild {
+        cmake { path 'src/main/jni/CMakeLists.txt' }
+    }
+
+    // El ayudante es un ejecutable: Android tiene que dejarlo como archivo en disco.
+    packagingOptions {
+        jniLibs { useLegacyPackaging true }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        disable 'ExpiredTargetSdkVersion'
+    }
+}
+
+/* La página es el index.html de la raíz del repositorio: se copia al compilar, no se duplica. */
+abstract class CopiarPagina extends DefaultTask {
+    @InputFile @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract RegularFileProperty getPagina()
+
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getFotos()
+
+    @OutputDirectory
+    abstract DirectoryProperty getSalida()
+
+    @Inject
+    abstract FileSystemOperations getArchivos()
+
+    @TaskAction
+    void copiar() {
+        archivos.sync {
+            from(pagina)
+            from(fotos) { into 'fotos' }
+            into(salida)
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variante ->
+        def tarea = tasks.register("copiarPagina${variante.name.capitalize()}", CopiarPagina) {
+            pagina = rootProject.layout.projectDirectory.file('../index.html')
+            fotos.from(rootProject.layout.projectDirectory.dir('../fotos').asFileTree)
+        }
+        variante.sources.assets.addGeneratedSourceDirectory(tarea) { it.salida }
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

@@ -2,7 +2,9 @@
 
 Portarretrato digital para una tablet Android antigua (Galaxy Tab 2): calendario mensual a la izquierda, y a la derecha una presentación de fotos con reloj.
 
-Toda la app es un único archivo estático, [index.html](index.html) (CSS y JS en línea). No requiere compilación, dependencias ni servidor.
+La página es un único archivo estático, [index.html](index.html) (CSS y JS en línea). No requiere compilación, dependencias ni servidor.
+
+También hay una **app Android** en [android/](android/README.md) que muestra esa misma página, mantiene la pantalla encendida y controla la carga para no gastar la batería con la tablet siempre enchufada.
 
 ## Características
 
@@ -33,6 +35,8 @@ Todos los ajustes están en el objeto `CONFIG` al inicio del script de [index.ht
 | `LUNES_PRIMERO` | La semana empieza el lunes. |
 | `TAMANO_MAX` | Tamaño máximo (px) al guardar fotos. |
 | `NOCHE_DESDE` / `NOCHE_HASTA` | Horas del modo noche; `-1` en ambas lo desactiva. |
+| `CUIDAR_BATERIA` | Solo en la app Android con root: controla la carga de la batería. |
+| `BATERIA_MAX` / `BATERIA_MIN` | Carga hasta el primero y no vuelve a cargar hasta bajar al segundo. |
 | `FOTOS_LOCALES` | Rutas de fotos junto al archivo, ej. `['fotos/1.jpg']`. |
 | `URL_SCRIPT` | URL `/exec` del Apps Script (Google Calendar/Drive). Vacío = desactivado. |
 | `CLAVE` | Clave compartida con el Apps Script. |

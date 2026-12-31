@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Digital photo frame ("Portarretrato") for an old Android tablet (Galaxy Tab 2): month calendar on the left, rotating photo slideshow plus clock on the right. The whole app is a single static file, [index.html](index.html) (inline CSS + JS). There is no build step, package manager, linter, or test suite; to run it, open the file in a browser (the target device runs it in Chrome / Fully Kiosk Browser). UI strings and code identifiers are in Spanish.
+Digital photo frame ("Portarretrato") for an old Android tablet (Galaxy Tab 2): month calendar on the left, rotating photo slideshow plus clock on the right. The page is a single static file, [index.html](index.html) (inline CSS + JS), with no build step, package manager, linter, or test suite; to run it, open the file in a browser. [android/](android/README.md) wraps that same file in an Android app (Gradle, Java, no runtime dependencies) that also controls battery charging; it copies `index.html` into its assets at build time, so never duplicate the page there. UI strings and code identifiers are in Spanish.
 
 ## Constraints that shape all edits
 
@@ -19,4 +19,10 @@ Digital photo frame ("Portarretrato") for an old Android tablet (Galaxy Tab 2): 
 - **Slideshow**: `siguienteFoto` draws from a shuffled queue (`cola`, refilled via `barajar`) and crossfades between two stacked layers (`#fotoA` / `#fotoB`) in `mostrar`. Unloadable photos are skipped, with a 60s retry once 5 consecutive attempts fail.
 - **Settings panel**: tapping anywhere toggles fullscreen and the bottom panel (add / remove current / delete all photos); it auto-closes after 20s of inactivity (`mantenerPanel`). Removal and deletion only affect IndexedDB photos.
 - **Optional Google Calendar/Drive sync**: when `CONFIG.URL_SCRIPT` is set, the page fetches events and Drive photo IDs from an Apps Script web app (`Codigo.gs`, which is *not* in this repo) via JSONP (`jsonp`), sending `CONFIG.CLAVE` as a shared secret. Responses (`{events:[{start,end,title,allDay}], photos:[ids]}`) are cached in localStorage (`pr_datos`) and applied via `aplicarDatos`, which replaces only the Drive entries of `fotos`.
-- **Battery indicator**: `iniciarBateria` tries the standard Battery API, then the legacy `navigator.battery`, then Fully Kiosk's `window.fully` JS interface; it stays hidden if none exists.
+- **Battery indicator**: `iniciarBateria` uses the Android app's bridge if present (`window.PortarretratoApp`, held in `APP`), otherwise tries the standard Battery API, then the legacy `navigator.battery`, then Fully Kiosk's `window.fully` JS interface; it stays hidden if none exists.
+
+## Android app (`android/`)
+
+- Target: Galaxy Tab 2 7.0 (GT-P3113), LineageOS 14.1 (API 25). Build and test commands are in [android/README.md](android/README.md).
+- `ServicioBateria` (foreground service, 20s loop) reads the battery, asks `Cuidador` (pure logic, unit-tested) whether to charge, and sends orders through `Ayudante` to `jni/cargador.c`, a root helper process that talks to the SMB136 charger over I2C.
+- **Safety rules for `cargador.c`**: write only register `0x05`, only the values `0x08` (kernel default) and `0x04` (suspended), only on a chip named `smb136-charger`, and always restore `0x08` on EOF, timeout or signal. Do not lower the float voltage (`0x02`): the kernel would treat the early termination as "full" and corrupt the fuel gauge.

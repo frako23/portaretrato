@@ -1,0 +1,62 @@
+# App Android del portarretrato
+
+Muestra el [index.html](../index.html) de la raíz a pantalla completa, con la pantalla siempre encendida, y cuida la batería de la tablet mientras está enchufada. Está hecha para la **Galaxy Tab 2 7.0 (GT-P3113 / P3110) con LineageOS 14.1**.
+
+## Instalar en la tablet
+
+1. **Activa las opciones de desarrollador**: Ajustes > Acerca de la tablet > toca 7 veces "Número de compilación".
+2. **Instala el root de LineageOS** (sin él la app funciona, pero no puede controlar la carga): copia [addonsu-14.1-arm-signed.zip](https://mirrorbits.lineageos.org/su/addonsu-14.1-arm-signed.zip) a la tablet, reinicia en TWRP e instálalo con *Install*.
+3. En Ajustes > Opciones de desarrollador: **Acceso root > Aplicaciones y ADB**, y activa **Depuración USB**.
+4. Conecta la tablet al PC e instala el APK:
+
+   ```
+   adb install -r app/build/outputs/apk/release/app-release.apk
+   ```
+
+5. Abre **Portarretrato** y **acepta el permiso de root** ("recordar siempre").
+6. Pulsa el botón de inicio y elige **Portarretrato > Siempre**. Así vuelve sola si algo la cierra. También se abre al encender la tablet.
+7. Pon el bloqueo de pantalla en "Ninguno".
+
+## Comprobar que controla la carga
+
+Con el cargador puesto, toca la pantalla: el panel muestra el estado de la batería. Cuando la carga lleva más de 2 minutos suspendida, dice cuál de estos casos es el tuyo:
+
+| Mensaje | Significado |
+| --- | --- |
+| *En reposo: la tablet funciona con el cargador* | Lo ideal: la batería ni se carga ni se gasta. |
+| *En reposo hasta 50 %, usando la batería (N mA)* | La placa no alimenta la tablet con la carga suspendida. La batería oscila entre los dos límites. |
+| *En reposo, pero alta: desconecta el cargador…* | Estaba muy cargada y no baja sola. Hazlo una vez. |
+| *Sin control de carga: …* | No hay root, el chip es otro o no obedeció. La carga queda como la maneja Android. |
+
+Para ver el registro: `adb logcat -s Portarretrato`.
+
+## Cómo cuida la batería
+
+Una batería de litio siempre enchufada se degrada por pasar meses al 100 % y con calor. Cada 20 s la app decide ([Cuidador.java](app/src/main/java/com/frako/portarretrato/Cuidador.java)):
+
+- Carga hasta `BATERIA_MAX` (60 %), suspende la carga y no la reanuda hasta `BATERIA_MIN` (50 %). Se cambian en `CONFIG`, en [index.html](../index.html).
+- Por voltaje, aunque el porcentaje diga otra cosa: no pasa de 4.10 V y siempre carga por debajo de 3.60 V.
+- Pausa la carga a 45 °C o más (sigue por debajo de 40 °C) y a 5 °C o menos (sigue por encima de 8 °C).
+
+Un ejecutable pequeño, [cargador.c](app/src/main/jni/cargador.c), corre como root y cambia un solo registro (`0x05`) del chip de carga SMB136 por I2C, porque el kernel no ofrece otro control. Si la app se cierra, se cuelga o falla, restaura la carga normal. **Si alguna vez la tablet no carga, desconecta y vuelve a conectar el cable**: el kernel reescribe ese registro.
+
+> El valor que suspende la carga (`0x04`) sale del driver del SMB137B, un chip hermano con el mismo mapa de registros; la hoja de datos pública del SMB136 no lo detalla. Por eso la app mide la corriente y, si la batería sigue cargando, devuelve el control al sistema y lo dice en el panel.
+
+Aun así, revisa de vez en cuando que la batería no esté hinchada (la tapa o la pantalla se levantan). Si lo está, deja de usarla: ningún programa lo arregla.
+
+## Compilar
+
+Abre esta carpeta en Android Studio, o desde la terminal (con `JAVA_HOME` apuntando al `jbr` de Android Studio):
+
+```
+./gradlew assembleRelease
+```
+
+La primera vez descarga el NDK y CMake. El APK se firma con la clave de depuración de tu PC (`~/.android/debug.keystore`). Desde otro PC la firma será distinta y habrá que desinstalar la app antes, lo que **borra las fotos guardadas en ella**.
+
+## Pruebas
+
+```
+./gradlew testDebugUnitTest                                                      # algoritmo
+docker run --rm -v "$PWD:/w:ro" node:24 python3 /w/pruebas/probar_cargador.py    # ayudante nativo, con un chip simulado
+```

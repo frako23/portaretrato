@@ -76,6 +76,7 @@
     padding:2.5vh 3vw; font-size:3.2vh; text-align:center; }
   #panel.abierto { display:block; }
   #panel .info { margin-bottom:2vh; color:#ccc; }
+  #cuidado { display:none; }
   .boton { display:inline-block; margin:0.8vh 0.8vw; padding:1.6vh 2.6vw; border-radius:1vh; background:#333; color:#fff;
     font-size:3.2vh; border:0; font-family:inherit; cursor:pointer; }
   .boton.principal { background:#1e88e5; }
@@ -122,6 +123,7 @@
 <div id="noche"></div>
 <div id="panel">
   <div class="info" id="info">0 fotos guardadas</div>
+  <div class="info" id="cuidado"></div>
   <label for="archivo" class="boton principal">Agregar fotos</label>
   <button class="boton" id="quitar">Quitar esta foto</button>
   <button class="boton peligro" id="borrar">Borrar todas</button>
@@ -143,6 +145,9 @@
     TAMANO_MAX: 1280,         // tamaño (px) al que se reducen las fotos al guardarlas
     NOCHE_DESDE: 23,          // atenúa la pantalla desde esta hora...
     NOCHE_HASTA: 6,           // ...hasta esta. Pon -1 en ambas para desactivar.
+    CUIDAR_BATERIA: true,     // solo en la app Android con root: suspende la carga para no gastar la batería
+    BATERIA_MAX: 60,          // carga hasta este % (entre 40 y 80)...
+    BATERIA_MIN: 50,          // ...y no vuelve a cargar hasta bajar a este (mínimo 30)
     FOTOS_LOCALES: [],        // opcional: rutas junto a este archivo, ej. ['fotos/1.jpg']
     URL_SCRIPT: '',           // opcional: URL de Codigo.gs (Google Calendar), termina en /exec
     CLAVE: 'cambia-esta-clave',
@@ -154,6 +159,7 @@
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
                'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIA_MS = 86400000;
+  var APP = window.PortarretratoApp || null;   // puente de la app Android; no existe en un navegador
 
   function $(id) { return document.getElementById(id); }
   function dos(n) { return n < 10 ? '0' + n : '' + n; }
@@ -441,7 +447,7 @@
 
   $('app').addEventListener('click', function () {
     var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (f) { try { f.call(el); } catch (e) {} }
+    if (f && !APP) { try { f.call(el); } catch (e) {} }   // la app ya está a pantalla completa
     if ($('panel').className) cerrarPanel(); else abrirPanel();
   });
   $('ant').addEventListener('click', function (ev) { ev.stopPropagation(); cambiarMes(-1); });
@@ -531,6 +537,20 @@
       act();
       setInterval(act, 60000);
     }
+    function conApp() {
+      function act() {
+        var b = null;
+        try { b = JSON.parse(APP.estadoBateria()); } catch (e) {}
+        if (!b) return;
+        pintarBateria(b.nivel / 100, b.cargando);
+        $('cuidado').textContent = b.texto;
+        $('cuidado').style.display = 'block';
+      }
+      APP.configurarBateria(CONFIG.CUIDAR_BATERIA, CONFIG.BATERIA_MIN, CONFIG.BATERIA_MAX);
+      act();
+      setInterval(act, 5000);
+    }
+    if (APP) { conApp(); return; }
     try {
       if (navigator.getBattery) {
         navigator.getBattery().then(seguir, conFully);
