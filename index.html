@@ -83,6 +83,65 @@
   .boton.peligro { background:#8e2424; }
   #archivo { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
 
+  /* ---- Alarma, temporizador y cronómetro ---- */
+  #cuentas { display:none; margin-top:1.2vh; text-align:center; font-size:3vh; }
+  #cuentas.on { display:block; }
+  .cuenta { display:inline-block; max-width:100%; box-sizing:border-box; margin:0.3vh 0.4vw; padding:0.9vh 1.2vw; border-radius:1vh;
+    background:#222; color:#eee; cursor:pointer; }
+  .cuenta svg { width:1em; height:1em; vertical-align:-0.14em; margin-right:0.35em; }
+  .cuenta.pendiente { background:#5a1f1f; }
+
+  #herr, #aviso, #confirma { position:absolute; top:0; left:0; right:0; bottom:0; display:none; box-sizing:border-box; text-align:center; }
+  #herr.abierto, #aviso.abierto, #confirma.abierto { display:-webkit-box; display:-webkit-flex; display:flex;
+    -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; }
+  #herr { z-index:20; background:#101010; padding:2vh 3vw; font-size:3.2vh; }
+  #herr .boton, #aviso .boton, #confirma .boton { min-width:10vh; min-height:10vh; margin:0.6vh 0.6vw; padding:1vh 2vw; box-sizing:border-box;
+    vertical-align:middle; }
+  .boton[disabled] { opacity:0.35; }
+  .boton.activo { background:#1e88e5; }
+  #herrCab { display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center;
+    -webkit-box-pack:justify; -webkit-justify-content:space-between; justify-content:space-between; }
+  #herrTit { font-size:5vh; font-weight:700; }
+  .hoja { display:none; min-height:0; -webkit-box-flex:1; -webkit-flex:1; flex:1; }
+  .hoja.activa { display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; }
+  .mensaje { min-height:4.5vh; color:#ffb300; padding:0.5vh 0; }
+
+  #listaAlarmas { -webkit-box-flex:1; -webkit-flex:1; flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .fila { display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center;
+    border-bottom:1px solid #333; padding:0.5vh 0; text-align:left; }
+  .fila .datos { -webkit-box-flex:1; -webkit-flex:1; flex:1; min-width:0; cursor:pointer; overflow:hidden; }
+  .fila .hora { font-size:7vh; font-weight:700; margin-right:2vw; }
+  .fila .detalle { color:#aaa; font-size:2.8vh; }
+  .fila.apagada .hora { color:#777; }
+
+  #editar.activa { -webkit-box-orient:horizontal; -webkit-flex-direction:row; flex-direction:row; -webkit-box-align:center; -webkit-align-items:center; align-items:center; }
+  .columna { -webkit-box-flex:1; -webkit-flex:1; flex:1; min-width:0; }
+  #nombre { width:80%; font-family:inherit; font-size:3.4vh; padding:1.2vh; border-radius:1vh; border:1px solid #555; background:#222; color:#fff;
+    text-align:center; -webkit-user-select:text; user-select:text; }
+  .digitos { font-size:13vh; font-weight:700; line-height:1.15; font-family:"Roboto Mono","Droid Sans Mono","DejaVu Sans Mono",monospace; }
+  #dias .boton { min-width:10vh; padding:1vh 0; margin:0.4vh 0.25vw; font-size:2.8vh; }
+  #teclado { -webkit-flex:none; flex:none; margin:0 auto; }
+  #teclado .boton { width:14vh; height:12vh; margin:0.5vh; padding:0; font-size:5vh; line-height:1; }
+  #teclado .hueco { display:inline-block; width:14vh; margin:0.5vh; vertical-align:middle; }
+  #tempLibre { -webkit-box-flex:1; -webkit-flex:1; flex:1; display:-webkit-box; display:-webkit-flex; display:flex;
+    -webkit-box-align:center; -webkit-align-items:center; align-items:center; }
+  #tempUso, #crono { -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+  #tempUso { display:none; -webkit-box-flex:1; -webkit-flex:1; flex:1; -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; }
+  .gigante { font-size:22vh; font-weight:700; line-height:1.1; font-family:"Roboto Mono","Droid Sans Mono","DejaVu Sans Mono",monospace; }
+
+  #confirma { z-index:25; background:rgba(0,0,0,0.85); padding:4vh 6vw; font-size:4vh;
+    -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+  #confirmaTexto { margin-bottom:4vh; }
+
+  #aviso { z-index:30; background:#000; padding:3vh 3vw; font-size:5vh; }
+  #avisoLista { -webkit-box-flex:1; -webkit-flex:1; flex:1; min-height:0; overflow-y:auto; }
+  #avisoLista .titulo { color:#8ab4f8; font-weight:700; }
+  #avisoLista .grande { font-size:22vh; font-weight:700; line-height:1.1; white-space:nowrap; }
+  #avisoLista .grande small { font-size:0.35em; margin-left:0.3em; }
+  #avisoLista.varios .grande { font-size:12vh; }
+  #avisoMudo { display:none; color:#ffb300; font-size:3.4vh; padding:1vh 0; }
+  #aviso .boton { min-width:30vw; min-height:16vh; font-size:5vh; }
+
   @media (orientation: portrait) {
     #app { -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; padding:3vh 5vw; }
     #cal { -webkit-flex:none; flex:none; padding-right:0; margin-bottom:2vh; }
@@ -90,6 +149,22 @@
     #rejilla th, #rejilla td { font-size:3vh; }
     #hms { font-size:9vh; } #ampm { font-size:2.6vh; } #prox { font-size:2.2vh; }
     #reloj { margin-top:2vh; }
+    #herr .boton, #confirma .boton { min-width:10vw; min-height:10vw; }
+    #dias .boton { min-width:11vw; }
+    #editar.activa { -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+    #editar .columna { -webkit-box-flex:0; -webkit-flex:none; flex:none; width:100%; }
+    #tempLibre { -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+    #tempLibre .columna { -webkit-box-flex:0; -webkit-flex:none; flex:none; width:100%; }
+    #teclado .boton { width:18vw; height:11vw; }
+    #teclado .hueco { width:18vw; }
+    .digitos { font-size:14vw; }
+    .gigante { font-size:17vw; }
+    .fila .hora { font-size:6vw; }
+    .fila { -webkit-flex-wrap:wrap; flex-wrap:wrap; -webkit-box-pack:end; -webkit-justify-content:flex-end; justify-content:flex-end; }
+    .fila .datos { -webkit-flex:1 0 100%; flex:1 0 100%; }
+    #avisoLista .grande { font-size:20vw; }
+    #avisoLista.varios .grande { font-size:12vw; }
+    #cuentas { font-size:2.2vh; }
   }
 </style>
 </head>
@@ -106,6 +181,7 @@
       <div id="vacio">Toca la pantalla y elige<br><b>Agregar fotos</b><br>para escogerlas de la galería.</div>
     </div>
     <div id="reloj"><span id="ampm"></span><span id="hms"></span></div>
+    <div id="cuentas"></div>
     <div id="pie">
       <div id="prox"></div>
       <div id="bat">
@@ -128,7 +204,59 @@
   <button class="boton" id="quitar">Quitar esta foto</button>
   <button class="boton peligro" id="borrar">Borrar todas</button>
   <button class="boton" id="cerrar">Cerrar</button>
+  <div><button class="boton" id="abrirAlarmas">Alarmas</button><button class="boton" id="abrirTemp">Temporizador</button><button class="boton" id="abrirCrono">Cronómetro</button></div>
   <input type="file" id="archivo" accept="image/*" multiple>
+</div>
+<div id="herr">
+  <div id="herrCab"><span id="herrTit"></span><button class="boton" id="herrCerrar">Cerrar</button></div>
+
+  <div class="hoja" id="alarmas">
+    <div class="mensaje" id="alarmasMsg"></div>
+    <div id="listaAlarmas"></div>
+    <div><button class="boton principal" id="alNueva">Nueva</button><button class="boton" id="alProbar">Probar sonido</button></div>
+  </div>
+
+  <div class="hoja" id="editar">
+    <div class="columna">
+      <input id="nombre" type="text" maxlength="30" placeholder="Nombre (opcional)" autocomplete="off">
+      <div class="digitos" id="edHora"></div>
+      <div id="edAmpm"><button class="boton" id="edAm">a. m.</button><button class="boton" id="edPm">p. m.</button></div>
+      <div id="dias"></div>
+      <div class="mensaje" id="edMsg"></div>
+      <div><button class="boton principal" id="edGuardar">Guardar</button><button class="boton peligro" id="edBorrar">Borrar</button><button class="boton" id="edCancelar">Cancelar</button></div>
+    </div>
+    <div class="columna" id="edTeclas"><div id="teclado"></div></div>
+  </div>
+
+  <div class="hoja" id="temp">
+    <div id="tempLibre">
+      <div class="columna">
+        <div class="digitos" id="tempHora"></div>
+        <div id="rapidos"></div>
+        <div><button class="boton principal" id="tempIniciar">Iniciar</button><button class="boton" id="tempProbar">Probar sonido</button></div>
+      </div>
+      <div class="columna" id="tempTeclas"></div>
+    </div>
+    <div id="tempUso">
+      <div class="gigante" id="tempResta"></div>
+      <div><button class="boton principal" id="tempPausa">Pausar</button><button class="boton peligro" id="tempCancelar">Cancelar</button><button class="boton" id="tempProbar2">Probar sonido</button></div>
+    </div>
+    <div class="mensaje" id="tempMsg"></div>
+  </div>
+
+  <div class="hoja" id="crono">
+    <div class="gigante" id="cronoHora"></div>
+    <div><button class="boton principal" id="cronoIniciar">Iniciar</button><button class="boton" id="cronoCero">Reiniciar</button></div>
+  </div>
+</div>
+<div id="confirma">
+  <div id="confirmaTexto"></div>
+  <div><button class="boton principal" id="confirmaSi">Aceptar</button><button class="boton" id="confirmaNo">Cancelar</button></div>
+</div>
+<div id="aviso">
+  <div id="avisoLista"></div>
+  <div id="avisoMudo">No se pudo reproducir el sonido. Toca la pantalla para intentarlo.</div>
+  <div><button class="boton principal" id="avisoDetener">Detener</button><button class="boton" id="avisoSegundo"></button></div>
 </div>
 
 <script>
@@ -151,7 +279,8 @@
     FOTOS_LOCALES: [],        // opcional: rutas junto a este archivo, ej. ['fotos/1.jpg']
     URL_SCRIPT: '',           // opcional: URL de Codigo.gs (Google Calendar), termina en /exec
     CLAVE: 'cambia-esta-clave',
-    MINUTOS_ACTUALIZAR: 15
+    MINUTOS_ACTUALIZAR: 15,
+    MINUTOS_POSPONER: 10      // minutos que espera una alarma pospuesta (entre 1 y 60)
   };
   /* =========================================================== */
 
@@ -164,7 +293,7 @@
   function $(id) { return document.getElementById(id); }
   function dos(n) { return n < 10 ? '0' + n : '' + n; }
   function inicioDelDia(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
-  function guardarLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function leerLS(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 
   /* ---------------- Calendario del mes ---------------- */
@@ -240,7 +369,7 @@
   }
 
   /* ---------------- Reloj y modo noche ---------------- */
-  var fechaPintada = -1, minutoAnterior = -1, arranque = Date.now();
+  var fechaPintada = -1, minutoAnterior = -1, arranque = Date.now(), recargaPendiente = false;
   function revisarNoche(h) {
     var a = CONFIG.NOCHE_DESDE, b = CONFIG.NOCHE_HASTA, on = false;
     if (a >= 0 && b >= 0 && a !== b) on = a < b ? (h >= a && h < b) : (h >= a || h < b);
@@ -259,8 +388,12 @@
       revisarNoche(h);
       pintarProximo();
       // recarga diaria a las 4 a. m. para liberar memoria en equipos viejos
-      if (h === 4 && d.getMinutes() === 0 && Date.now() - arranque > 3600000) location.reload();
+      if (h === 4 && d.getMinutes() === 0 && Date.now() - arranque > 3600000) recargaPendiente = true;
     }
+    // un fallo aquí no debe detener el reloj, el calendario ni las fotos
+    try { revisarTiempo(d.getTime()); } catch (e) {}
+    // la recarga espera a que no haya un aviso sonando ni una pantalla de alarma, temporizador o cronómetro abierta
+    if (recargaPendiente && !pantalla && !sonando().length) { recargaPendiente = false; location.reload(); }
   }
 
   /* ---------------- Almacén de fotos (IndexedDB) ---------------- */
@@ -460,19 +593,663 @@
   });
   $('quitar').addEventListener('click', function () {
     if (!actual || actual.clave === undefined || !db) return;
-    if (!window.confirm('¿Quitar esta foto del portarretrato?')) return;
-    var f = actual;
-    var rq = tienda('readwrite')['delete'](f.clave);
-    rq.onsuccess = function () { quitarDeListas(f); siguienteFoto(0); abrirPanel(); info('Foto quitada. ' + totalTexto()); };
+    var f = actual;   // la que se ve al preguntar, aunque la presentación avance
+    mantenerPanel();
+    confirmar('¿Quitar esta foto del portarretrato?', function () {
+      var rq = tienda('readwrite')['delete'](f.clave);
+      rq.onsuccess = function () { quitarDeListas(f); siguienteFoto(0); abrirPanel(); info('Foto quitada. ' + totalTexto()); };
+    });
   });
   $('borrar').addEventListener('click', function () {
-    if (!db || !window.confirm('¿Borrar todas las fotos guardadas en el portarretrato? Las de la galería no se tocan.')) return;
-    var rq = tienda('readwrite').clear();
-    rq.onsuccess = function () {
-      var r = []; for (var i = 0; i < fotos.length; i++) if (fotos[i].clave === undefined) r.push(fotos[i]);
-      fotos = r; cola = []; siguienteFoto(0); abrirPanel(); info('Fotos borradas.');
-    };
+    if (!db) return;
+    mantenerPanel();
+    confirmar('¿Borrar todas las fotos guardadas en el portarretrato? Las de la galería no se tocan.', function () {
+      var rq = tienda('readwrite').clear();
+      rq.onsuccess = function () {
+        var r = []; for (var i = 0; i < fotos.length; i++) if (fotos[i].clave === undefined) r.push(fotos[i]);
+        fotos = r; cola = []; siguienteFoto(0); abrirPanel(); info('Fotos borradas.');
+      };
+    });
   });
+
+  /* ---------------- Alarma, temporizador y cronómetro ---------------- */
+  var MAX_ALARMAS = 10, MAX_AVISOS = 10, SONANDO_MAX = 600000, MARGEN = 300000;
+  var TEMP_MAX = 86399000, CRONO_MAX = 359999000;
+  var CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+  /* --- Estado guardado (localStorage 'pr_tiempo') --- */
+  function esEntero(v, a, b) { return typeof v === 'number' && v === Math.floor(v) && v >= a && v <= b; }
+  function esMomento(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
+  function esDuracion(v) { return esMomento(v) && v >= 1000 && v <= TEMP_MAX; }
+  function leerAlarma(a) {
+    if (!a || !esEntero(a.id, 1, 1e9) || !esEntero(a.h, 0, 23) || !esEntero(a.m, 0, 59) || !a.dias || a.dias.length !== 7) return null;
+    for (var i = 0; i < 7; i++) if (a.dias[i] !== 0 && a.dias[i] !== 1) return null;
+    return { id: a.id, h: a.h, m: a.m, dias: a.dias.slice(),
+             nombre: typeof a.nombre === 'string' && a.nombre.length <= 30 ? a.nombre : '',
+             activa: a.activa === true, desde: esMomento(a.desde) ? a.desde : Date.now(),
+             pospuesta: esMomento(a.pospuesta) ? a.pospuesta : 0 };
+  }
+  function leerAviso(v) {
+    if (!v || (v.tipo !== 'alarma' && v.tipo !== 'temporizador') || typeof v.texto !== 'string' || !esMomento(v.momento) || !esMomento(v.sono)) return null;
+    if (v.estado !== 'sonando' && v.estado !== 'sin_atender' && v.estado !== 'perdido') return null;
+    var r = { tipo: v.tipo, texto: v.texto, momento: v.momento, sono: v.sono, estado: v.estado };
+    if (esEntero(v.alarma, 1, 1e9)) r.alarma = v.alarma;
+    return r;
+  }
+  function leerTiempo() {
+    var t = { v: 1, alarmas: [], temporizador: { estado: 'libre', duracion: 0 },
+              cronometro: { estado: 'cero', inicio: 0, acumulado: 0 }, avisos: [] };
+    var g = leerLS('pr_tiempo'), i, x, ids = {};
+    if (!g || typeof g !== 'object') return t;
+    if (g.alarmas && g.alarmas.length) {
+      for (i = 0; i < g.alarmas.length && t.alarmas.length < MAX_ALARMAS; i++) {
+        x = leerAlarma(g.alarmas[i]);
+        if (x && !ids[x.id]) { ids[x.id] = true; t.alarmas.push(x); }
+      }
+    }
+    x = g.temporizador;
+    if (x && esDuracion(x.duracion)) {
+      t.temporizador.duracion = x.duracion;
+      if (x.estado === 'marcha' && esMomento(x.fin)) t.temporizador = { estado: 'marcha', duracion: x.duracion, fin: x.fin };
+      else if (x.estado === 'pausa' && esMomento(x.resta) && x.resta > 0 && x.resta <= x.duracion) t.temporizador = { estado: 'pausa', duracion: x.duracion, resta: x.resta };
+    }
+    x = g.cronometro;
+    if (x && (x.estado === 'marcha' || x.estado === 'pausa') && esMomento(x.inicio) && esMomento(x.acumulado) && x.acumulado <= CRONO_MAX) {
+      t.cronometro = { estado: x.estado, inicio: x.inicio, acumulado: x.acumulado };
+    }
+    if (g.avisos && g.avisos.length) {
+      for (i = 0; i < g.avisos.length; i++) { x = leerAviso(g.avisos[i]); if (x) t.avisos.push(x); }
+      t.avisos = t.avisos.slice(-MAX_AVISOS);
+    }
+    return t;
+  }
+  var tiempo = leerTiempo();
+  function guardarTiempo() { return guardarLS('pr_tiempo', tiempo); }
+  function buscarAlarma(id) { for (var i = 0; i < tiempo.alarmas.length; i++) if (tiempo.alarmas[i].id === id) return tiempo.alarmas[i]; return null; }
+  function minutosPosponer() { var n = Math.round(Number(CONFIG.MINUTOS_POSPONER)) || 10; return Math.max(1, Math.min(60, n)); }
+
+  /* --- Textos --- */
+  function repite(a) { return a.dias.indexOf(1) >= 0; }
+  function relojDe(h, m) {
+    if (CONFIG.FORMATO_24H) return h + ':' + dos(m);
+    return (h % 12 || 12) + ':' + dos(m) + (h >= 12 ? ' pm' : ' am');
+  }
+  function textoDia(t) {
+    var dif = Math.round((inicioDelDia(t) - inicioDelDia(Date.now())) / DIA_MS), d = new Date(t);
+    if (dif === 0) return 'Hoy';
+    if (dif === 1) return 'Mañana';
+    if (dif === -1) return 'Ayer';
+    return DIAS[d.getDay()].charAt(0).toUpperCase() + DIAS[d.getDay()].slice(1) + ' ' + d.getDate();
+  }
+  function ordenDias() { return CONFIG.LUNES_PRIMERO ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]; }
+  function textoDias(a) {
+    var clave = a.dias.join('');
+    if (clave === '0000000') return 'Una vez';
+    if (clave === '1111111') return 'Todos los días';
+    if (clave === '0111110') return 'Lun a vie';
+    if (clave === '1000001') return 'Fines de semana';
+    var orden = ordenDias(), r = [];
+    for (var i = 0; i < 7; i++) if (a.dias[orden[i]]) r.push(CORTOS[orden[i]]);
+    return r.join(', ');
+  }
+  function textoFalta(t) {
+    var min = Math.ceil((t - Date.now()) / 60000), r;
+    if (min < 1) r = 'menos de 1 min';
+    else if (min < 60) r = min + ' min';
+    else if (min < 1440) r = Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '');
+    else r = Math.floor(min / 1440) + ' d' + (Math.floor(min / 60) % 24 ? ' ' + (Math.floor(min / 60) % 24) + ' h' : '');
+    return 'Sonará ' + textoDia(t).toLowerCase() + ', en ' + r;
+  }
+  function textoDuracion(ms) {
+    var s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = [];
+    if (h) r.push(h + ' h');
+    if (m) r.push(m + ' min');
+    if (s % 60 || !r.length) r.push(s % 60 + ' s');
+    return r.join(' ');
+  }
+  function textoCuenta(seg, conHoras) {
+    var h = Math.floor(seg / 3600), m = Math.floor(seg / 60) % 60, s = seg % 60;
+    return (h || conHoras ? h + ':' + dos(m) : m) + ':' + dos(s);
+  }
+
+  /* --- Alarmas: cuándo suenan --- */
+  // Primera hora programada estrictamente posterior a 'desde'; se calcula con la hora local (respeta los cambios de hora).
+  function proximaAlarma(a) {
+    var b = new Date(a.desde), rep = repite(a);
+    for (var n = 0; n <= 8; n++) {
+      var t = new Date(b.getFullYear(), b.getMonth(), b.getDate() + n, a.h, a.m);
+      if (t.getTime() > a.desde && (!rep || a.dias[t.getDay()])) return t.getTime();
+    }
+    return 0;
+  }
+  function vencerAlarmas(ahora) {
+    var cambio = false;
+    for (var i = 0; i < tiempo.alarmas.length; i++) {
+      var a = tiempo.alarmas[i], ultima = 0, p, n = 0;
+      if (a.desde > ahora + DIA_MS) { a.desde = ahora; cambio = true; }   // el reloj estuvo mal
+      if (a.activa && repite(a) && a.desde < ahora - 8 * DIA_MS) a.desde = ahora - 8 * DIA_MS;
+      while (a.activa && n++ < 20) {
+        p = proximaAlarma(a);
+        if (!p || p > ahora) break;
+        ultima = a.desde = p;
+        if (!repite(a)) a.activa = false;
+      }
+      if (a.pospuesta && a.pospuesta <= ahora) { ultima = Math.max(ultima, a.pospuesta); a.pospuesta = 0; }
+      if (ultima) { crearAviso('alarma', a.nombre, ultima, a.id, ahora); cambio = true; }
+    }
+    return cambio;
+  }
+
+  /* --- Temporizador --- */
+  function restanteTemporizador(ahora) {
+    var t = tiempo.temporizador;
+    if (t.estado === 'marcha') return Math.max(0, Math.min(t.duracion, t.fin - ahora));
+    return t.estado === 'pausa' ? t.resta : 0;
+  }
+  function segundosTemporizador(ahora) { return Math.ceil(restanteTemporizador(ahora) / 1000); }
+  function iniciarTemporizador(ms) { tiempo.temporizador = { estado: 'marcha', duracion: ms, fin: Date.now() + ms }; guardarTiempo(); }
+  function pausarTemporizador() {
+    var t = tiempo.temporizador;
+    if (t.estado === 'marcha') tiempo.temporizador = { estado: 'pausa', duracion: t.duracion, resta: Math.max(1, restanteTemporizador(Date.now())) };
+    else if (t.estado === 'pausa') tiempo.temporizador = { estado: 'marcha', duracion: t.duracion, fin: Date.now() + t.resta };
+    guardarTiempo();
+  }
+  function cancelarTemporizador() { tiempo.temporizador = { estado: 'libre', duracion: tiempo.temporizador.duracion }; guardarTiempo(); }
+  function vencerTemporizador(ahora) {
+    var t = tiempo.temporizador;
+    if (t.estado !== 'marcha' || t.fin > ahora) return false;
+    tiempo.temporizador = { estado: 'libre', duracion: t.duracion };
+    crearAviso('temporizador', textoDuracion(t.duracion), t.fin, 0, ahora);
+    return true;
+  }
+
+  /* --- Cronómetro --- */
+  function tiempoCrono(ahora) {
+    var c = tiempo.cronometro, t = c.acumulado + (c.estado === 'marcha' ? Math.max(0, ahora - c.inicio) : 0);
+    return Math.min(CRONO_MAX, t);
+  }
+  function alternarCrono() {
+    var c = tiempo.cronometro, ahora = Date.now();
+    if (c.estado === 'marcha') tiempo.cronometro = { estado: 'pausa', inicio: 0, acumulado: tiempoCrono(ahora) };
+    else tiempo.cronometro = { estado: 'marcha', inicio: ahora, acumulado: c.acumulado };
+    guardarTiempo();
+  }
+  function reiniciarCrono() { tiempo.cronometro = { estado: 'cero', inicio: 0, acumulado: 0 }; guardarTiempo(); }
+  function toparCrono(ahora) {
+    if (tiempo.cronometro.estado !== 'marcha' || tiempoCrono(ahora) < CRONO_MAX) return false;
+    tiempo.cronometro = { estado: 'pausa', inicio: 0, acumulado: CRONO_MAX };
+    return true;
+  }
+
+  /* --- Sonido (Web Audio: tono generado, sin archivos) --- */
+  var audio = null, fuente = null, sonidoMudo = false;
+  function crearTono(ctx) {
+    var r = ctx.sampleRate, buf = ctx.createBuffer(1, r * 2, r), d = buf.getChannelData(0);
+    for (var p = 0; p < 3; p++) {            // tres pitidos y silencio, cada 2 segundos
+      var ini = Math.floor(r * p * 0.25), n = Math.floor(r * 0.16);
+      for (var i = 0; i < n; i++) d[ini + i] = 0.8 * Math.min(1, i / 200, (n - i) / 200) * Math.sin(2 * Math.PI * 880 * i / r);
+    }
+    return buf;
+  }
+  function sonar() {
+    if (fuente) return;
+    var C = window.AudioContext || window.webkitAudioContext;
+    try {
+      if (!C) throw new Error('sin audio');
+      if (!audio) audio = new C();
+      fuente = audio.createBufferSource();
+      fuente.buffer = crearTono(audio);
+      fuente.loop = true;
+      fuente.connect(audio.destination);
+      fuente.start(0);
+      if (audio.resume) audio.resume();
+    } catch (e) { fuente = null; }
+    setTimeout(comprobarSonido, 1000);
+  }
+  function comprobarSonido() {
+    sonidoMudo = !fuente || (audio.state !== undefined && audio.state !== 'running');
+    $('avisoMudo').style.display = sonidoMudo && $('aviso').className ? 'block' : 'none';
+  }
+  function callar() {
+    if (fuente) { try { fuente.stop(0); } catch (e) {} fuente = null; }
+    if (audio && audio.close) { try { audio.close(); } catch (e2) {} audio = null; }
+  }
+  var tPrueba = null;
+  function probarSonido(salida) {
+    salida.textContent = '';
+    sonar();
+    clearTimeout(tPrueba);
+    tPrueba = setTimeout(function () {
+      comprobarSonido();
+      if (sonidoMudo) salida.textContent = 'No se pudo reproducir el sonido.';
+      if (!sonando().length) callar();
+    }, 3000);
+  }
+
+  /* --- Avisos --- */
+  function sonando() {
+    var r = [];
+    for (var i = 0; i < tiempo.avisos.length; i++) if (tiempo.avisos[i].estado === 'sonando') r.push(tiempo.avisos[i]);
+    return r;
+  }
+  function crearAviso(tipo, texto, momento, idAlarma, ahora) {
+    var reciente = ahora - momento <= MARGEN;
+    var av = { tipo: tipo, texto: texto, momento: momento, sono: reciente ? ahora : 0, estado: reciente ? 'sonando' : 'perdido' };
+    if (idAlarma) av.alarma = idAlarma;
+    tiempo.avisos.push(av);
+    while (tiempo.avisos.length > MAX_AVISOS) {
+      var k = 0;
+      for (var i = 0; i < tiempo.avisos.length; i++) if (tiempo.avisos[i].estado !== 'sonando') { k = i; break; }
+      tiempo.avisos.splice(k, 1);
+    }
+  }
+  function revisarAvisos(ahora) {
+    var cambio = false, s = sonando();
+    for (var i = 0; i < s.length; i++) {
+      if (s[i].sono > ahora) s[i].sono = ahora;
+      if (ahora - s[i].sono >= SONANDO_MAX) { s[i].estado = 'sin_atender'; cambio = true; }
+    }
+    return cambio;
+  }
+  var claveAviso = '', avisoDesde = 0;
+  function pintarAviso() {
+    var s = sonando(), i, clave = '';
+    for (i = 0; i < s.length; i++) clave += s[i].tipo + s[i].momento + s[i].texto + ';';
+    if (clave === claveAviso) { if (s.length) { sonar(); comprobarSonido(); } return; }
+    claveAviso = clave;
+    if (!s.length) { $('aviso').className = ''; callar(); $('avisoMudo').style.display = 'none'; return; }
+    var lista = $('avisoLista'), alarmas = 0;
+    lista.textContent = '';
+    lista.className = s.length > 1 ? 'varios' : '';
+    function linea(cls, texto) { var d = document.createElement('div'); d.className = cls; d.textContent = texto; lista.appendChild(d); return d; }
+    for (i = 0; i < s.length; i++) {
+      var esAlarma = s[i].tipo === 'alarma';
+      if (esAlarma) alarmas++;
+      linea('titulo', esAlarma ? 'Alarma' : 'Terminó el tiempo');
+      if (esAlarma) {
+        var partes = horaCorta(s[i].momento).split(' '), g = linea('grande', partes[0]);
+        if (partes[1]) { var sm = document.createElement('small'); sm.textContent = partes[1]; g.appendChild(sm); }
+        if (s[i].texto) linea('', s[i].texto);
+      } else linea('grande', s[i].texto);
+    }
+    $('avisoSegundo').textContent = alarmas ? 'Posponer ' + minutosPosponer() + ' min' : 'Repetir';
+    $('aviso').className = 'abierto';
+    avisoDesde = Date.now();
+    var foco = document.activeElement;
+    if (foco && foco.blur) foco.blur();   // oculta el teclado de Android
+    sonar();
+    setTimeout(comprobarSonido, 1100);
+  }
+  function quitarSonando() {
+    var r = [];
+    for (var i = 0; i < tiempo.avisos.length; i++) if (tiempo.avisos[i].estado !== 'sonando') r.push(tiempo.avisos[i]);
+    tiempo.avisos = r;
+  }
+  function atender(segundo) {
+    if (Date.now() - avisoDesde < 500) return;   // un aviso que aparece bajo el dedo no se detiene por accidente
+    var s = sonando(), alarmas = 0, i;
+    for (i = 0; i < s.length; i++) if (s[i].tipo === 'alarma') {
+      alarmas++;
+      var a = buscarAlarma(s[i].alarma);
+      if (segundo && a) a.pospuesta = Date.now() + minutosPosponer() * 60000;
+    }
+    quitarSonando();
+    if (segundo && !alarmas) iniciarTemporizador(tiempo.temporizador.duracion);
+    else guardarTiempo();
+    refrescar();
+  }
+
+  /* --- Indicadores de la pantalla principal --- */
+  var ICONOS = {
+    aviso: '<path d="M8 1 L15 14 H1 Z M7.2 6 V10 H8.8 V6 Z M7.2 11 V12.6 H8.8 V11 Z" fill="currentColor" fill-rule="evenodd"/>',
+    alarma: '<circle cx="8" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5.5 V9 H10.8 M1.5 4 L4.5 1.5 M14.5 4 L11.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    temp: '<path d="M3 1.5 H13 M3 14.5 H13 M4.5 2 C4.5 6 11.5 10 11.5 14 M11.5 2 C11.5 6 4.5 10 4.5 14" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    crono: '<circle cx="8" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 1.2 H10 M8 1.2 V3 M8 9 L11 6.5" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+  };
+  function proximaEncendida() {
+    var mejor = null;
+    for (var i = 0; i < tiempo.alarmas.length; i++) {
+      var a = tiempo.alarmas[i], p = a.activa ? proximaAlarma(a) : 0;
+      if (a.pospuesta && (!mejor || a.pospuesta < mejor.t)) mejor = { t: a.pospuesta, pospuesta: true };
+      if (p && (!mejor || p < mejor.t)) mejor = { t: p, pospuesta: false };
+    }
+    return mejor;
+  }
+  var claveCuentas = '';   // lo último pintado, para no tocar el DOM sin necesidad
+  function pintarCuentas() {
+    var ahora = Date.now(), r = [], pend = [], i;
+    for (i = 0; i < tiempo.avisos.length; i++) if (tiempo.avisos[i].estado !== 'sonando') pend.push(tiempo.avisos[i]);
+    if (pend.length) {
+      pend.sort(function (a, b) { return a.momento - b.momento; });
+      var v = pend[0], dia = textoDia(v.momento), que;
+      if (v.estado === 'perdido') que = 'No sonó: el portarretrato estaba apagado o cerrado';
+      else que = v.tipo === 'alarma' ? 'Sonó y nadie la atendió' : 'El temporizador sonó y nadie lo atendió';
+      r.push({ tipo: 'aviso', cual: v, texto: (dia === 'Hoy' ? '' : dia + ' ') + horaCorta(v.momento) + ' · ' + que +
+               (pend.length > 1 ? ' (y ' + (pend.length - 1) + ' más)' : '') + ' ✕' });
+    }
+    var px = proximaEncendida();
+    if (px) r.push({ tipo: 'alarma', texto: (px.pospuesta ? 'Pospuesta' : textoDia(px.t)) + ' ' + horaCorta(px.t) });
+    var t = tiempo.temporizador;
+    if (t.estado !== 'libre') r.push({ tipo: 'temp', texto: textoCuenta(segundosTemporizador(ahora)) + (t.estado === 'pausa' ? ' en pausa' : '') });
+    var c = tiempo.cronometro;
+    if (c.estado !== 'cero') r.push({ tipo: 'crono', texto: textoCuenta(Math.floor(tiempoCrono(ahora) / 1000), true) + (c.estado === 'pausa' ? ' en pausa' : '') });
+    var clave = '';
+    for (i = 0; i < r.length; i++) clave += r[i].tipo + r[i].texto + ';';
+    if (clave === claveCuentas) return;
+    claveCuentas = clave;
+    var caja = $('cuentas');
+    caja.textContent = '';
+    for (i = 0; i < r.length; i++) caja.appendChild(crearIndicador(r[i]));
+    caja.className = r.length ? 'on' : '';
+  }
+  function crearIndicador(x) {
+    var e = document.createElement('span'), txt = document.createElement('span');
+    e.className = 'cuenta' + (x.tipo === 'aviso' ? ' pendiente' : '');
+    e.innerHTML = '<svg viewBox="0 0 16 16">' + ICONOS[x.tipo] + '</svg>';
+    txt.textContent = x.texto;
+    e.appendChild(txt);
+    e.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (x.tipo !== 'aviso') { abrirHerr(x.tipo === 'alarma' ? 'alarmas' : x.tipo); return; }
+      var k = tiempo.avisos.indexOf(x.cual);
+      if (k >= 0) { tiempo.avisos.splice(k, 1); guardarTiempo(); pintarCuentas(); }
+    });
+    return e;
+  }
+
+  /* --- Confirmación propia (el diálogo nativo congela la página y dejaría muda una alarma) --- */
+  var alAceptar = null, tConfirma = null;
+  function cerrarConfirma() { clearTimeout(tConfirma); alAceptar = null; $('confirma').className = ''; }
+  function confirmar(texto, aceptar) {
+    cerrarConfirma();
+    alAceptar = aceptar;
+    $('confirmaTexto').textContent = texto;
+    $('confirma').className = 'abierto';
+    tConfirma = setTimeout(cerrarConfirma, 20000);
+  }
+
+  /* --- Teclado numérico compartido (los dígitos entran por la derecha) --- */
+  var tecla = { digitos: '', max: 4, reemplazar: false, alCambiar: null };
+  function usarTeclado(donde, inicial, max, alCambiar) {
+    tecla.digitos = inicial; tecla.max = max; tecla.reemplazar = !!inicial; tecla.alCambiar = alCambiar;
+    $(donde).appendChild($('teclado'));
+    alCambiar(inicial);
+  }
+  function pulsarTecla(d) {
+    if (d === 'borrar') tecla.digitos = tecla.digitos.slice(0, -1);
+    else {
+      if (tecla.reemplazar) tecla.digitos = '';
+      if (tecla.digitos.length < tecla.max) tecla.digitos += d;
+    }
+    tecla.reemplazar = false;
+    tecla.alCambiar(tecla.digitos);
+  }
+  function crearBoton(texto, cls, alTocar) {
+    var b = document.createElement('button');
+    b.className = 'boton' + (cls ? ' ' + cls : '');
+    b.textContent = texto;
+    if (alTocar) b.addEventListener('click', alTocar);
+    return b;
+  }
+  function crearTeclado() {
+    var filas = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['', '0', 'borrar']];
+    for (var f = 0; f < filas.length; f++) {
+      var fila = document.createElement('div');
+      for (var c = 0; c < 3; c++) {
+        var d = filas[f][c], e;
+        if (!d) { e = document.createElement('span'); e.className = 'hueco'; }
+        else e = crearBoton(d === 'borrar' ? '⌫' : d, '', (function (x) { return function () { pulsarTecla(x); }; })(d));
+        fila.appendChild(e);
+      }
+      $('teclado').appendChild(fila);
+    }
+  }
+  function cifras(s, n) { while (s.length < n) s = '0' + s; return s; }
+
+  /* --- Pantallas de herramienta --- */
+  var pantalla = null, tHerr = null, tRapido = null;
+  var TITULOS = { alarmas: 'Alarmas', editar: 'Alarma', temp: 'Temporizador', crono: 'Cronómetro' };
+  function mantenerHerr() {
+    clearTimeout(tHerr);
+    if (!pantalla) return;
+    var enMarcha = (pantalla === 'temp' && tiempo.temporizador.estado === 'marcha') || (pantalla === 'crono' && tiempo.cronometro.estado === 'marcha');
+    tHerr = setTimeout(cerrarHerr, enMarcha ? 300000 : 60000);
+  }
+  function mostrarHoja(nombre) {
+    var hojas = ['alarmas', 'editar', 'temp', 'crono'];
+    for (var i = 0; i < 4; i++) $(hojas[i]).className = 'hoja' + (hojas[i] === nombre ? ' activa' : '');
+    pantalla = nombre;
+    $('herrTit').textContent = TITULOS[nombre];
+    $('herr').className = 'abierto';
+  }
+  function abrirHerr(nombre) {
+    cerrarPanel();
+    mostrarHoja(nombre);
+    clearInterval(tRapido); tRapido = null;
+    if (nombre === 'alarmas') { $('alarmasMsg').textContent = ''; pintarAlarmas(); }
+    else if (nombre === 'temp') {
+      $('tempMsg').textContent = '';
+      usarTeclado('tempTeclas', '', 6, pintarDuracion);
+      pintarTemporizador();
+      tRapido = setInterval(pintarTemporizador, 250);
+    } else {
+      pintarCrono();
+      tRapido = setInterval(pintarCrono, 100);
+    }
+    mantenerHerr();
+  }
+  function cerrarHerr() {
+    clearTimeout(tHerr); clearInterval(tRapido); tRapido = null;
+    pantalla = null;
+    $('herr').className = '';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  /* Lista de alarmas */
+  function cambiarAlarmas(cambio) {
+    var antes = JSON.stringify(tiempo.alarmas);
+    cambio();
+    if (guardarTiempo()) return true;
+    tiempo.alarmas = JSON.parse(antes);
+    return false;
+  }
+  function pintarAlarmas() {
+    var lista = $('listaAlarmas'), orden = tiempo.alarmas.slice();
+    orden.sort(function (a, b) { return a.h * 60 + a.m - (b.h * 60 + b.m); });
+    lista.textContent = '';
+    for (var i = 0; i < orden.length; i++) lista.appendChild(filaAlarma(orden[i]));
+    if (!orden.length) lista.textContent = 'No hay alarmas.';
+    var lleno = tiempo.alarmas.length >= MAX_ALARMAS;
+    $('alNueva').disabled = lleno;
+    if (lleno) $('alarmasMsg').textContent = 'Ya hay ' + MAX_ALARMAS + ' alarmas, el máximo. Borra una para crear otra.';
+  }
+  function filaAlarma(a) {
+    var id = a.id, encendida = a.activa || a.pospuesta > 0;
+    var fila = document.createElement('div'), datos = document.createElement('div'), h = document.createElement('span'), det = document.createElement('span');
+    fila.className = 'fila' + (encendida ? '' : ' apagada');
+    datos.className = 'datos';
+    h.className = 'hora'; h.textContent = relojDe(a.h, a.m);
+    det.className = 'detalle';
+    det.textContent = textoDias(a) + (a.nombre ? ' · ' + a.nombre : '') + (a.pospuesta ? ' · Pospuesta hasta ' + horaCorta(a.pospuesta) : '');
+    datos.appendChild(h); datos.appendChild(det);
+    datos.addEventListener('click', function () { editarAlarma(id); });
+    fila.appendChild(datos);
+    if (a.pospuesta) fila.appendChild(crearBoton('Cancelar posposición', '', function () {
+      var ok = cambiarAlarmas(function () { buscarAlarma(id).pospuesta = 0; });
+      despuesDeCambiar(ok, '');
+    }));
+    fila.appendChild(crearBoton(encendida ? 'Encendida' : 'Apagada', encendida ? 'activo' : '', function () {
+      var ok = cambiarAlarmas(function () {
+        var x = buscarAlarma(id);
+        x.activa = !encendida; x.pospuesta = 0;
+        if (x.activa) x.desde = Date.now();
+      });
+      var x = buscarAlarma(id);
+      despuesDeCambiar(ok, ok && x.activa ? textoFalta(proximaAlarma(x)) : '');
+    }));
+    return fila;
+  }
+  function despuesDeCambiar(ok, mensaje) {
+    $('alarmasMsg').textContent = ok ? mensaje : 'No se pudo guardar la alarma en este equipo';
+    pintarAlarmas();
+    pintarCuentas();
+  }
+
+  /* Editar alarma */
+  var edicion = null;
+  function editarAlarma(id) {
+    var a = id ? buscarAlarma(id) : null;
+    edicion = { id: id, dias: a ? a.dias.slice() : [0, 0, 0, 0, 0, 0, 0], pm: a ? a.h >= 12 : false, h: 0, m: 0, valida: false };
+    mostrarHoja('editar');
+    $('nombre').value = a ? a.nombre : '';
+    $('edMsg').textContent = '';
+    $('edBorrar').style.display = a ? 'inline-block' : 'none';
+    $('edAmpm').style.display = CONFIG.FORMATO_24H ? 'none' : 'block';
+    var cont = $('dias'), orden = ordenDias();
+    cont.textContent = '';
+    for (var i = 0; i < 7; i++) cont.appendChild(botonDia(orden[i]));
+    pintarAmpm();
+    var inicial = a ? dos(CONFIG.FORMATO_24H ? a.h : a.h % 12 || 12) + dos(a.m) : '';
+    usarTeclado('edTeclas', inicial, 4, pintarHoraEdicion);
+    mantenerHerr();
+  }
+  function botonDia(d) {
+    var b = crearBoton(CORTOS[d], edicion.dias[d] ? 'activo' : '', function () {
+      edicion.dias[d] = edicion.dias[d] ? 0 : 1;
+      b.className = 'boton' + (edicion.dias[d] ? ' activo' : '');
+    });
+    return b;
+  }
+  function pintarAmpm() {
+    $('edAm').className = 'boton' + (edicion.pm ? '' : ' activo');
+    $('edPm').className = 'boton' + (edicion.pm ? ' activo' : '');
+  }
+  function pintarHoraEdicion(s) {
+    var c = cifras(s, 4), h = Number(c.slice(0, 2)), m = Number(c.slice(2));
+    edicion.h = h; edicion.m = m;
+    edicion.valida = !!s && m <= 59 && (CONFIG.FORMATO_24H ? h <= 23 : h >= 1 && h <= 12);
+    $('edHora').textContent = s ? c.slice(0, 2) + ':' + c.slice(2) : '--:--';
+    $('edGuardar').disabled = !edicion.valida;
+  }
+  function guardarEdicion() {
+    if (!edicion || !edicion.valida) return;
+    var h = CONFIG.FORMATO_24H ? edicion.h : edicion.h % 12 + (edicion.pm ? 12 : 0), a = null, i, mayor = 0;
+    var id = edicion.id;
+    var ok = cambiarAlarmas(function () {
+      a = id ? buscarAlarma(id) : null;
+      if (!a) {
+        for (i = 0; i < tiempo.alarmas.length; i++) mayor = Math.max(mayor, tiempo.alarmas[i].id);
+        a = { id: mayor + 1 };
+        tiempo.alarmas.push(a);
+      }
+      a.h = h; a.m = edicion.m; a.dias = edicion.dias.slice(); a.nombre = $('nombre').value.slice(0, 30);
+      a.activa = true; a.desde = Date.now(); a.pospuesta = 0;
+    });
+    if (!ok) { $('edMsg').textContent = 'No se pudo guardar la alarma en este equipo'; return; }
+    abrirHerr('alarmas');
+    $('alarmasMsg').textContent = textoFalta(proximaAlarma(a));
+    pintarCuentas();
+  }
+  function borrarEdicion() {
+    var id = edicion && edicion.id, a = id && buscarAlarma(id);
+    if (!a) return;
+    confirmar('¿Borrar la alarma de las ' + relojDe(a.h, a.m) + '?', function () {
+      var ok = cambiarAlarmas(function () { tiempo.alarmas.splice(tiempo.alarmas.indexOf(buscarAlarma(id)), 1); });
+      abrirHerr('alarmas');
+      despuesDeCambiar(ok, ok ? 'Alarma borrada' : '');
+    });
+  }
+
+  /* Temporizador */
+  var duracionElegida = 0;
+  function pintarDuracion(s) {
+    var c = cifras(s, 6);
+    duracionElegida = (Number(c.slice(0, 2)) * 3600 + Number(c.slice(2, 4)) * 60 + Number(c.slice(4))) * 1000;
+    $('tempHora').textContent = c.slice(0, 2) + ':' + c.slice(2, 4) + ':' + c.slice(4);
+    $('tempIniciar').disabled = duracionElegida < 1000 || duracionElegida > TEMP_MAX;
+  }
+  function pintarTemporizador() {
+    var t = tiempo.temporizador, libre = t.estado === 'libre';
+    $('tempLibre').style.display = libre ? '' : 'none';
+    $('tempUso').style.display = libre ? 'none' : 'flex';
+    if (!libre && !$('tempUso').style.display) $('tempUso').style.display = '-webkit-flex';   // WebView antiguo
+    if (libre) return;
+    $('tempResta').textContent = textoCuenta(segundosTemporizador(Date.now()));
+    $('tempPausa').textContent = t.estado === 'pausa' ? 'Reanudar' : 'Pausar';
+  }
+  function crearRapidos() {
+    var min = [1, 5, 10, 15, 30];
+    for (var i = 0; i < min.length; i++) {
+      $('rapidos').appendChild(crearBoton(min[i] + ' min', '', (function (n) {
+        return function () { tecla.digitos = dos(Math.floor(n / 60)) + dos(n % 60) + '00'; tecla.reemplazar = true; pintarDuracion(tecla.digitos); };
+      })(min[i])));
+    }
+  }
+
+  /* Cronómetro */
+  function pintarCrono() {
+    var c = tiempo.cronometro, t = tiempoCrono(Date.now());
+    $('cronoHora').textContent = textoCuenta(Math.floor(t / 1000), true) + '.' + Math.floor(t / 100) % 10;
+    $('cronoIniciar').textContent = c.estado === 'marcha' ? 'Pausar' : c.estado === 'pausa' ? 'Reanudar' : 'Iniciar';
+    $('cronoCero').style.display = c.estado === 'pausa' ? 'inline-block' : 'none';
+  }
+
+  /* --- Revisión de cada segundo y arranque --- */
+  function refrescar() {
+    pintarAviso();
+    pintarCuentas();
+    if (pantalla === 'alarmas') pintarAlarmas();
+    else if (pantalla === 'temp') pintarTemporizador();
+  }
+  function revisarTiempo(ahora) {
+    var a = vencerAlarmas(ahora), t = vencerTemporizador(ahora), c = toparCrono(ahora), v = revisarAvisos(ahora);
+    if (a || t || c || v) { guardarTiempo(); refrescar(); }
+    else { pintarAviso(); pintarCuentas(); }
+  }
+  function iniciarTiempo() {
+    // un aviso que sonaba antes de apagarse sigue sonando solo si es reciente
+    var s = sonando(), ahora = Date.now(), cambio = false;
+    for (var i = 0; i < s.length; i++) if (ahora - s[i].momento > MARGEN) { s[i].estado = 'sin_atender'; cambio = true; }
+    if (cambio) guardarTiempo();
+
+    crearTeclado();
+    crearRapidos();
+    function tocar(id, f) { $(id).addEventListener('click', f); }
+    tocar('herr', mantenerHerr);
+    $('herr').addEventListener('input', mantenerHerr);
+    $('herr').addEventListener('touchstart', mantenerHerr);
+    $('listaAlarmas').addEventListener('scroll', mantenerHerr);
+    tocar('herrCerrar', cerrarHerr);
+    tocar('abrirAlarmas', function () { abrirHerr('alarmas'); });
+    tocar('abrirTemp', function () { abrirHerr('temp'); });
+    tocar('abrirCrono', function () { abrirHerr('crono'); });
+    tocar('alNueva', function () { editarAlarma(0); });
+    tocar('alProbar', function () { probarSonido($('alarmasMsg')); });
+    tocar('edAm', function () { edicion.pm = false; pintarAmpm(); });
+    tocar('edPm', function () { edicion.pm = true; pintarAmpm(); });
+    tocar('edGuardar', guardarEdicion);
+    tocar('edBorrar', borrarEdicion);
+    tocar('edCancelar', function () { abrirHerr('alarmas'); });
+    tocar('tempIniciar', function () {
+      if (duracionElegida >= 1000 && duracionElegida <= TEMP_MAX) { iniciarTemporizador(duracionElegida); refrescar(); }
+    });
+    tocar('tempPausa', function () { pausarTemporizador(); refrescar(); });
+    tocar('tempCancelar', function () { cancelarTemporizador(); usarTeclado('tempTeclas', '', 6, pintarDuracion); refrescar(); });
+    tocar('tempProbar', function () { probarSonido($('tempMsg')); });
+    tocar('tempProbar2', function () { probarSonido($('tempMsg')); });
+    tocar('cronoIniciar', function () { alternarCrono(); pintarCrono(); pintarCuentas(); });
+    tocar('cronoCero', function () { reiniciarCrono(); pintarCrono(); pintarCuentas(); });
+    tocar('confirmaSi', function () { var f = alAceptar; cerrarConfirma(); if (f) f(); });
+    tocar('confirmaNo', cerrarConfirma);
+    tocar('avisoDetener', function (ev) { ev.stopPropagation(); atender(false); });
+    tocar('avisoSegundo', function (ev) { ev.stopPropagation(); atender(true); });
+    tocar('aviso', function () {
+      if (!sonidoMudo) return;
+      if (audio && audio.resume) audio.resume();
+      else { callar(); sonar(); }
+      setTimeout(comprobarSonido, 300);
+    });
+  }
 
   /* ---------------- Google Calendar (opcional, vía Codigo.gs) ---------------- */
   function jsonp(url, ok, falla) {
@@ -565,6 +1342,7 @@
   /* ---------------- Arranque ---------------- */
   iniciarBateria();
   if (CONFIG.AJUSTE_FOTO === 'contain') document.body.className = 'completa';
+  try { iniciarTiempo(); } catch (e) {}
   tic();
   setInterval(tic, 1000);
   for (var i = 0; i < CONFIG.FOTOS_LOCALES.length; i++) fotos.push({ src: encodeURI(CONFIG.FOTOS_LOCALES[i]) });

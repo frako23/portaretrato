@@ -140,7 +140,7 @@ contrastarlo ya habría dado decisiones equivocadas.
 | Ámbito | Restricción |
 | --- | --- |
 | Equipo de referencia | Galaxy Tab 2 7.0 (GT-P3113 / P3110), LineageOS 14.1, API 25 |
-| Página | HTML, CSS y JS ES5 en `index.html`; IndexedDB para fotos y `localStorage` para caché |
+| Página | HTML, CSS y JS ES5 en `index.html`; IndexedDB para fotos y `localStorage` para caché y para el estado de alarma, temporizador y cronómetro |
 | App | Java 11, `minSdk` 24, `targetSdk` 25, `armeabi-v7a`; sin publicación en Play Store |
 | Ayudante nativo | C (`gnu11`) compilado con `-Wall -Wextra -Werror`; ejecutable aparte, como root |
 | Google (opcional) | Apps Script propio por JSONP; `Codigo.gs` no está en este repositorio |
@@ -188,4 +188,4 @@ pendiente en la entrega.
 - **Revisión**: antes de integrar un cambio se comprueba contra los principios que toca. Un
   incumplimiento detectado en código ya existente se corrige o se registra como tarea.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
+**Version**: 1.0.1 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31

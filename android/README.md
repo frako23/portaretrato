@@ -15,7 +15,13 @@ Muestra el [index.html](../index.html) de la raíz a pantalla completa, con la p
 
 5. Abre **Portarretrato** y **acepta el permiso de root** ("recordar siempre").
 6. Pulsa el botón de inicio y elige **Portarretrato > Siempre**. Así vuelve sola si algo la cierra. También se abre al encender la tablet.
-7. Pon el bloqueo de pantalla en "Ninguno".
+7. Pon el bloqueo de pantalla en "Ninguno". Sin esto, al abrir la galería aparece la pantalla de bloqueo y la tablet se apaga a los pocos segundos.
+
+## Alarmas y temporizador
+
+- La tablet tiene que estar encendida con el portarretrato en pantalla: la app no programa alarmas en Android.
+- El volumen se ajusta con los botones de la tablet estando en el portarretrato (es el volumen multimedia). Compruébalo con **Probar sonido**.
+- Si el selector de fotos está abierto, el aviso suena, pero solo se ve al volver al portarretrato.
 
 ## Comprobar que controla la carga
 

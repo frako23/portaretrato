@@ -2,16 +2,15 @@ package com.frako.portarretrato;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.JsResult;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -51,9 +50,16 @@ public class Principal extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
         s.setTextZoom(100);
+        // Una alarma suena sola: el sonido no puede depender de que alguien haya tocado la pantalla.
+        s.setMediaPlaybackRequiresUserGesture(false);
+        // Sin esto, en Android 7.1 los botones de volumen cambian el timbre y no la alarma.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         web.setWebViewClient(new Paginas());
         web.setWebChromeClient(new Dialogos());
         web.addJavascriptInterface(new Puente(), "PortarretratoApp");
+        // El teclado (nombre de una alarma) hace aparecer la barra de navegación y puede dejarla puesta.
+        web.setOnSystemUiVisibilityChangeListener(v -> web.postDelayed(this::ocultarBarras, 300));
+        web.getViewTreeObserver().addOnGlobalLayoutListener(this::ocultarBarras);
         setContentView(web);
         web.loadUrl("https://" + HOST + "/index.html");
     }
@@ -65,7 +71,11 @@ public class Principal extends Activity {
 
     @Override public void onWindowFocusChanged(boolean conFoco) {
         super.onWindowFocusChanged(conFoco);
-        if (conFoco) web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        if (conFoco) ocultarBarras();
+    }
+
+    private void ocultarBarras() {
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
@@ -133,16 +143,6 @@ public class Principal extends Activity {
                 esperandoFotos = null;
                 return false;
             }
-            return true;
-        }
-
-        @Override public boolean onJsConfirm(WebView v, String url, String mensaje, JsResult r) {
-            new AlertDialog.Builder(Principal.this)
-                    .setMessage(mensaje)
-                    .setPositiveButton(android.R.string.ok, (d, n) -> r.confirm())
-                    .setNegativeButton(android.R.string.cancel, (d, n) -> r.cancel())
-                    .setOnCancelListener(d -> r.cancel())
-                    .show();
             return true;
         }
     }
