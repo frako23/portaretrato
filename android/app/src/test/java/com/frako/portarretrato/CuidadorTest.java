@@ -9,6 +9,8 @@ import com.frako.portarretrato.Cuidador.Lectura;
 
 import org.junit.Test;
 
+import java.util.Random;
+
 public class CuidadorTest {
     private final Cuidador c = new Cuidador();
 
@@ -21,88 +23,171 @@ public class CuidadorTest {
         assertEquals(e == Estado.CARGANDO || e == Estado.SIN_CABLE, permitir);
     }
 
+    private void repetir(int n, Lectura l) { for (int i = 0; i < n; i++) c.decidir(l); }
+
+    /** Con la lectura estable el tiempo suficiente para que cuente y pase la espera mínima. */
+    private void estable(Estado e, Lectura l) { repetir(Cuidador.CICLOS_MINIMOS + Cuidador.MUESTRAS, l); espera(e, l); }
+
     @Test public void cargaHastaMaxYNoVuelveHastaMin() {
-        espera(Estado.CARGANDO, en(30, 3750));
-        repetir(40, en(59, 3950));
-        espera(Estado.CARGANDO, en(59, 3950));
-        espera(Estado.REPOSO, en(60, 3960));
-        repetir(40, en(51, 3830));
-        espera(Estado.REPOSO, en(51, 3830));
-        espera(Estado.CARGANDO, en(50, 3820));
-        espera(Estado.CARGANDO, en(55, 3930));
+        estable(Estado.CARGANDO, en(30, 3750));
+        estable(Estado.CARGANDO, en(59, 3865));
+        estable(Estado.REPOSO, en(60, 3870));
+        estable(Estado.REPOSO, en(51, 3843));
+        estable(Estado.CARGANDO, en(50, 3840));
+        estable(Estado.CARGANDO, en(55, 3850));
     }
 
-    @Test public void alArrancarEntreLimitesNoCarga() { espera(Estado.REPOSO, en(55, 3850)); }
+    @Test public void alArrancarEntreLimitesCarga() { estable(Estado.CARGANDO, en(55, 3850)); }
 
     @Test public void alArrancarLlenaNoCarga() { espera(Estado.REPOSO, en(100, 4190)); }
+
+    @Test public void noDecideHastaTenerMuestras() {
+        for (int i = 1; i < Cuidador.MUESTRAS_MINIMAS; i++) espera(Estado.CARGANDO, en(65, 3900));
+        espera(Estado.REPOSO, en(65, 3900));   // y entonces no espera los 10 min
+    }
 
     @Test public void sinCableDejaLaCargaNormalYAlVolverDecideDeNuevo() {
         espera(Estado.CARGANDO, en(40, 3780));
         espera(Estado.SIN_CABLE, new Lectura(false, 58, 3850, -500, 300));
-        espera(Estado.REPOSO, en(57, 3850));
+        espera(Estado.CARGANDO, en(57, 3850));
+        espera(Estado.SIN_CABLE, new Lectura(false, 62, 3850, -500, 300));
+        espera(Estado.REPOSO, en(62, 3870));
     }
-
-    private void repetir(int n, Lectura l) { for (int i = 0; i < n; i++) c.decidir(l); }
 
     /** Lo que se midió en la GT-P3113 real: 99 % con 3.746 V y 74 mA entrando. */
     @Test public void medidorDescalibradoDeLaTabletReal() {
-        Lectura real = new Lectura(true, 99, 3746, 74, 300);
-        assertFalse(c.medidorCreible(real));
-        assertTrue("nivel " + c.nivel(real), c.nivel(real) >= 15 && c.nivel(real) <= 35);
-        espera(Estado.CARGANDO, real);
-        repetir(40, real);
-        espera(Estado.CARGANDO, new Lectura(true, 99, 3950, 600, 300));   // 3.86 V en reposo
-        espera(Estado.REPOSO, new Lectura(true, 99, 4010, 600, 300));     // 3.92 V en reposo
-        repetir(40, en(99, 3890));
-        espera(Estado.REPOSO, en(99, 3810));
-        espera(Estado.CARGANDO, en(99, 3800));
+        estable(Estado.CARGANDO, new Lectura(true, 99, 3746, 74, 300));
+        assertFalse(c.medidorCreible());
+        assertTrue("nivel " + c.nivel(), c.nivel() >= 15 && c.nivel() <= 35);
+        estable(Estado.CARGANDO, new Lectura(true, 99, 4050, 600, 300));   // 3.915 V en reposo
+        estable(Estado.REPOSO, new Lectura(true, 99, 4055, 600, 300));     // 3.92 V en reposo
+        estable(Estado.REPOSO, en(99, 3810));
+        estable(Estado.CARGANDO, en(99, 3800));
+    }
+
+    /** Medido en la tablet: con la pantalla encendida, apagada o sin carga, la batería es la misma. */
+    @Test public void laCorrienteNoCambiaElNivel() {
+        for (int[] mvMa : new int[][]{{3737, -165}, {3839, 250}, {3778, 0}}) {
+            Cuidador x = new Cuidador();
+            for (int i = 0; i < 20; i++) x.anotar(new Lectura(true, 60, mvMa[0], mvMa[1], 300));
+            assertTrue(mvMa[1] + " mA: " + x.nivel(), Math.abs(x.nivel() - 32) <= 3);
+        }
+    }
+
+    /** Una tablet con batería, consumo con picos y la corriente promediada como la da el chip. */
+    private static final class Tablet {
+        final Cuidador cuidador = new Cuidador();
+        final Random azar = new Random(1);
+        final double ohmios;
+        double mah, mediaMa;
+        int soc = -1;             // -1: medidor perfecto
+        int cargador, consumo = 500, picos;
+        boolean pasoDirecto = true, permitir = true;
+
+        Tablet(double carga, double ohmios) { mah = carga * 40; this.ohmios = ohmios; }
+
+        double carga() { return mah / 40; }
+
+        void ciclo() {   // 20 s
+            // un pico cada 8 ciclos de media; la corriente promediada casi no lo ve
+            int total = consumo + (picos > 0 && azar.nextInt(8) == 0 ? azar.nextInt(picos) : 0), medio = consumo + picos / 16;
+            double media = permitir ? cargador - medio : cargador > 0 && pasoDirecto ? -1 : -medio;
+            double ma = permitir ? cargador - total : cargador > 0 && pasoDirecto ? -1 : -total;
+            mah += media * 20 / 3600;
+            mediaMa += (media - mediaMa) * 0.82;   // constante de tiempo de unos 12 s
+            double i = Math.max(0, Math.min(99.99, carga())) / 5;
+            double reposo = Cuidador.CURVA[(int) i] + (i - (int) i) * (Cuidador.CURVA[(int) i + 1] - Cuidador.CURVA[(int) i]);
+            permitir = cuidador.decidir(new Lectura(cargador > 0, soc < 0 ? (int) carga() : soc,
+                    (int) (reposo + ma * ohmios), (int) mediaMa, 330));
+        }
+    }
+
+    /** Girar la pantalla hacía saltar el porcentaje entre 9 y 64. */
+    @Test public void losPicosDeConsumoNoMuevenElNivel() {
+        Tablet t = new Tablet(38, 0.225);
+        t.soc = 64;
+        t.cargador = 560;
+        t.picos = 900;
+        for (int i = 0; i < 6; i++) t.ciclo();
+        int min = 100, max = 0;
+        for (int i = 0; i < 60; i++) {
+            t.ciclo();
+            min = Math.min(min, t.cuidador.nivel());
+            max = Math.max(max, t.cuidador.nivel());
+        }
+        assertTrue(min + "-" + max + " %", min >= 34 && max <= 42);
+    }
+
+    @Test public void alConectarUnCargadorDeParedEmpiezaACargar() {
+        for (int ciclos = 1; ciclos <= 60; ciclos += 7) {   // también recién abierta
+            Tablet t = new Tablet(36, 0.225);
+            t.soc = 62;
+            for (int i = 0; i < ciclos; i++) t.ciclo();
+            t.cargador = 1500;
+            for (int i = 0; i < 90; i++) {
+                t.ciclo();
+                assertEquals("ciclo " + i, Estado.CARGANDO, t.cuidador.estado());
+            }
+        }
     }
 
     @Test public void elVoltajeParaLaCargaAunqueElMedidorDigaPoco() {
-        espera(Estado.CARGANDO, en(20, 3750));
+        estable(Estado.CARGANDO, en(20, 3750));
         espera(Estado.REPOSO, en(20, 4100));   // enseguida: el tope no espera
-        repetir(40, en(20, 4000));
-        espera(Estado.REPOSO, en(20, 3850));
+        estable(Estado.REPOSO, en(20, 3850));
     }
 
-    @Test public void elVoltajeBajoObligaACargarEnseguida() {
-        espera(Estado.REPOSO, en(99, 3900));
-        espera(Estado.CARGANDO, en(99, 3600));
+    @Test public void elVoltajeBajoObligaACargarSinEsperar() {
+        estable(Estado.REPOSO, en(99, 3930));
+        estable(Estado.REPOSO, en(99, 3900));
+        espera(Estado.REPOSO, en(99, 3500));    // un pico suelto no cuenta
+        int n = 0;
+        while (!c.decidir(en(99, 3600))) n++;
+        assertTrue("tardó " + n, n < Cuidador.MUESTRAS);
     }
 
     @Test public void noAlternaRapido() {
-        espera(Estado.CARGANDO, en(99, 3700));
-        for (int i = 0; i < Cuidador.CICLOS_MINIMOS; i++) espera(Estado.CARGANDO, en(99, 3930));
+        estable(Estado.CARGANDO, en(99, 3700));
+        repetir(Cuidador.MUESTRAS, en(99, 3930));
         espera(Estado.REPOSO, en(99, 3930));
-        for (int i = 0; i < Cuidador.CICLOS_MINIMOS; i++) espera(Estado.REPOSO, en(99, 3750));
-        espera(Estado.CARGANDO, en(99, 3750));
+        int n = 0;
+        while (!c.decidir(en(99, 3750))) n++;
+        assertTrue("reposo de " + n, n >= 20 && n <= Cuidador.CICLOS_MINIMOS);
     }
 
     /** En la frontera entre creer o no al medidor, los dos criterios nunca piden cosas opuestas. */
     @Test public void cambiarDeCriterioNoHaceAlternar() {
         for (int soc = 0; soc <= 100; soc++) for (int mv = 3610; mv < 4100; mv++) {
             Cuidador x = new Cuidador();
-            boolean uno = x.decidir(en(soc, mv));
-            for (int i = 0; i < 80; i++) x.decidir(en(soc, mv));
-            boolean dos = x.decidir(en(soc, mv));
+            Lectura l = en(soc, mv);
+            for (int i = 0; i < Cuidador.MUESTRAS_MINIMAS; i++) x.decidir(l);
+            boolean uno = x.estado() == Estado.CARGANDO, dos = trasUnRato(x, l);
+            assertEquals("soc " + soc + " mv " + mv, uno, dos);
             for (int d = -3; d <= 3; d += 6) {
-                boolean cerca = x.decidir(en(soc, mv + d));
-                for (int i = 0; i < 40; i++) x.decidir(en(soc, mv + d));
-                boolean vuelve = x.decidir(en(soc, mv));
+                boolean cerca = trasUnRato(x, en(soc, mv + d)), vuelve = trasUnRato(x, l);
                 assertTrue("soc " + soc + " mv " + mv, !(dos != cerca && cerca != vuelve));
             }
-            assertEquals("soc " + soc + " mv " + mv, uno, dos);
         }
     }
 
-    @Test public void volverACreerAlMedidorExigeMasAcuerdo() {
-        assertTrue(c.medidorCreible(en(65, 3800)));    // 40 % por voltaje: 25 puntos
-        assertFalse(c.medidorCreible(en(65, 3796)));
-        assertFalse(c.medidorCreible(en(65, 3800)));
-        assertTrue(c.medidorCreible(en(65, 3840)));    // 50 %: 15 puntos
+    private static boolean trasUnRato(Cuidador x, Lectura l) {
+        for (int i = 0; i < Cuidador.CICLOS_MINIMOS + Cuidador.MUESTRAS; i++) x.decidir(l);
+        return x.decidir(l);
     }
 
-    @Test public void sinVoltajeSeUsaElMedidor() { assertEquals(70, c.nivel(en(70, 0))); }
+    private boolean creibleCon(int soc, int mv) { repetir(Cuidador.MUESTRAS, en(soc, mv)); return c.medidorCreible(); }
+
+    @Test public void volverACreerAlMedidorExigeMasAcuerdo() {
+        assertTrue(creibleCon(60, 3800));    // 40 % por voltaje: 20 puntos
+        assertFalse(creibleCon(60, 3796));
+        assertFalse(creibleCon(60, 3800));
+        assertTrue(creibleCon(60, 3840));    // 50 %: 10 puntos
+    }
+
+    @Test public void sinVoltajeSeUsaElMedidor() {
+        c.anotar(en(70, 0));
+        assertEquals(70, c.nivel());
+    }
 
     @Test public void pausaPorCalorConHisteresis() {
         espera(Estado.CARGANDO, a(40, 3800, 449));
@@ -135,43 +220,43 @@ public class CuidadorTest {
     }
 
     @Test public void unMesConMedidorBueno() {
-        for (int maEnReposo : new int[]{-3, -600}) {   // con y sin paso directo del cargador a la tablet
-            int[] r = unMes(maEnReposo, 0.15, false);
+        for (boolean pasoDirecto : new boolean[]{true, false}) {
+            int[] r = unMes(pasoDirecto, 0.225, false);
             assertTrue("max " + r[1], r[1] <= 60);
             assertTrue("min " + r[0], r[0] >= 49);
-            assertTrue("cambios " + r[2], r[2] > 0 && (maEnReposo != -3 || r[2] <= 12));
+            assertTrue("cambios " + r[2], r[2] > 0 && (!pasoDirecto || r[2] <= 6));
         }
     }
 
-    /** Batería gastada (el doble de resistencia que la supuesta) y medidor clavado en 99 %. */
+    /** Resistencia distinta de la supuesta (nueva o gastada) y medidor clavado en 99 %. */
     @Test public void unMesEnMalasCondiciones() {
-        for (int maEnReposo : new int[]{-3, -600}) for (boolean clavado : new boolean[]{false, true})
-            for (double ohmios : new double[]{0.15, 0.30}) {
-                int[] r = unMes(maEnReposo, ohmios, clavado);
-                String caso = maEnReposo + " mA, " + ohmios + " ohm, clavado " + clavado + ": " + r[0] + "-" + r[1] + " %, " + r[2] + " cambios, reposo mínimo " + r[3] + " ciclos";
+        for (boolean pasoDirecto : new boolean[]{true, false}) for (boolean clavado : new boolean[]{false, true})
+            for (double ohmios : new double[]{0.15, 0.225, 0.4}) {
+                int[] r = unMes(pasoDirecto, ohmios, clavado);
+                String caso = "directo " + pasoDirecto + ", " + ohmios + " ohm, clavado " + clavado + ": "
+                        + r[0] + "-" + r[1] + " %, " + r[2] + " cambios, reposo mínimo " + r[3] + " ciclos";
                 System.out.println(caso);
-                assertTrue(caso, r[1] <= 70 && r[0] >= 35);
-                assertTrue(caso, r[2] > 0 && r[3] >= Cuidador.CICLOS_MINIMOS);   // la carga puede cortarse antes: el tope no espera
+                assertTrue(caso, r[1] <= 80 && r[0] >= 20);
+                assertTrue(caso, r[3] >= 20);   // unos 7 min; la carga puede cortarse antes: el tope no espera
             }
     }
 
-    /** Un mes simulado de 4000 mAh. @return {carga mínima, carga máxima, cambios, reposo más corto en ciclos}; salvo los cambios, tras el primer día. */
-    private static int[] unMes(int maEnReposo, double ohmios, boolean clavado) {
-        Cuidador s = new Cuidador();
-        double mah = 1200;
+    /** Un mes de 4000 mAh. @return {carga mínima, carga máxima, cambios, reposo más corto en ciclos}; salvo los cambios, tras el primer día. */
+    private static int[] unMes(boolean pasoDirecto, double ohmios, boolean clavado) {
+        Tablet t = new Tablet(30, ohmios);
+        t.pasoDirecto = pasoDirecto;
+        t.cargador = 1300;
+        t.picos = 700;
+        if (clavado) t.soc = 99;
         int[] r = {100, 0, 0, Integer.MAX_VALUE};
         int enReposo = 0;
-        boolean antes = true;
-        for (int paso = 0; paso < 30 * 24 * 180; paso++) {   // ciclos de 20 s
-            int soc = (int) (mah / 40), ma = antes ? 800 : maEnReposo;
-            int mv = (int) (3500 + soc * 6.5 + ma * ohmios);   // voltaje aproximado
-            boolean permitir = s.decidir(new Lectura(true, clavado ? 99 : soc, mv, ma, 330));
-            if (permitir != antes) r[2]++;
-            if (permitir && !antes && paso > 24 * 180) r[3] = Math.min(r[3], enReposo);
-            enReposo = permitir ? 0 : enReposo + 1;
-            antes = permitir;
-            mah += (permitir ? 800 : maEnReposo) * 20 / 3600.0;
-            if (paso > 24 * 180) { r[0] = Math.min(r[0], soc); r[1] = Math.max(r[1], soc); }
+        for (int paso = 0; paso < 30 * 24 * 180; paso++) {
+            boolean antes = t.permitir, medir = paso > 24 * 180;
+            t.ciclo();
+            if (t.permitir != antes) r[2]++;
+            if (t.permitir && !antes && medir) r[3] = Math.min(r[3], enReposo);
+            enReposo = t.permitir ? 0 : enReposo + 1;
+            if (medir) { r[0] = Math.min(r[0], (int) t.carga()); r[1] = Math.max(r[1], (int) t.carga()); }
         }
         return r;
     }

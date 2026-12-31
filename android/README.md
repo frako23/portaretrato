@@ -35,9 +35,10 @@ Para ver el registro: `adb logcat -s Portarretrato`.
 
 Una batería de litio siempre enchufada se degrada por pasar meses al 100 % y con calor. Cada 20 s la app decide ([Cuidador.java](app/src/main/java/com/frako/portarretrato/Cuidador.java)):
 
-- Carga hasta `BATERIA_MAX` (60 %), suspende la carga y no la reanuda hasta `BATERIA_MIN` (50 %). Se cambian en `CONFIG`, en [index.html](../index.html).
+- Al arrancar o conectar el cargador carga hasta `BATERIA_MAX` (60 %), suspende la carga y no la reanuda hasta `BATERIA_MIN` (50 %). Con la carga suspendida el indicador no muestra el rayo: es lo normal. Se cambian en `CONFIG`, en [index.html](../index.html).
 - Por voltaje, aunque el porcentaje diga otra cosa: no pasa de 4.10 V y siempre carga por debajo de 3.60 V.
-- Si el medidor de la batería está descalibrado (difiere más de 25 puntos de lo que indica el voltaje), no usa los porcentajes: carga hasta 3.92 V y no la reanuda hasta 3.80 V, más o menos entre 65 % y 40 %. Es habitual en baterías viejas: una GT-P3113 real marcaba 99 % con 3.75 V, que es un 20-35 %.
+- Si el medidor de la batería está descalibrado (difiere más de 20 puntos de lo que indica el voltaje), no usa los porcentajes: carga hasta 3.92 V y no la reanuda hasta 3.80 V, más o menos entre 65 % y 40 %. Es habitual en baterías viejas: una GT-P3113 real marcaba 99 % con 3.75 V, que es un 20-35 %.
+- El voltaje salta con cada pico de consumo, así que usa la mediana de los últimos 5 minutos. Entre un cambio y otro espera al menos 10 minutos, salvo por los límites de voltaje y temperatura.
 - Pausa la carga a 45 °C o más (sigue por debajo de 40 °C) y a 5 °C o menos (sigue por encima de 8 °C).
 
 Un ejecutable pequeño, [cargador.c](app/src/main/jni/cargador.c), corre como root y cambia un solo registro (`0x05`) del chip de carga SMB136 por I2C, porque el kernel no ofrece otro control. Si la app se cierra, se cuelga o falla, restaura la carga normal. **Si alguna vez la tablet no carga, desconecta y vuelve a conectar el cable**: el kernel reescribe ese registro.

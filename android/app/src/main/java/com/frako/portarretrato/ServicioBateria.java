@@ -200,9 +200,10 @@ public class ServicioBateria extends Service {
     /** @param estado null cuando la app no controla la carga */
     private void publicar(Cuidador.Lectura l, Cuidador.Estado estado) {
         if (l == null) return;
+        if (estado == null) cuidador.anotar(l);
         try {
             ultimo = new JSONObject()
-                    .put("nivel", cuidador.nivel(l))
+                    .put("nivel", cuidador.nivel())
                     .put("cargando", estado == null ? l.enchufada : estado == Cuidador.Estado.CARGANDO)
                     .put("texto", describir(l, estado))
                     .toString();
@@ -212,8 +213,8 @@ public class ServicioBateria extends Service {
     }
 
     private String describir(Cuidador.Lectura l, Cuidador.Estado estado) {
-        boolean creible = cuidador.medidorCreible(l);
-        String t = "Batería " + (creible ? l.soc + " %" : "≈" + cuidador.nivel(l) + " % (el medidor marca " + l.soc + " %)")
+        boolean creible = cuidador.medidorCreible();
+        String t = "Batería " + (creible ? l.soc + " %" : "≈" + cuidador.nivel() + " % (el medidor marca " + l.soc + " %)")
                 + " · " + voltios(l.mv) + " · " + Math.round(l.temp / 10f) + " °C. ";
         String max = creible ? cuidador.max() + " %" : voltios(Cuidador.MV_LLENA);
         String min = creible ? cuidador.min() + " %" : voltios(Cuidador.MV_VACIA);
@@ -227,7 +228,7 @@ public class ServicioBateria extends Service {
         if (!asentada()) return t + "Carga suspendida.";
         if (l.ma < MA_SALIENDO) return t + "En reposo hasta " + min + ", usando la batería (" + -l.ma + " mA).";
         // Alimentada por el cargador la batería no baja sola: si está alta, hay que gastarla una vez.
-        if (creible ? l.soc > cuidador.max() + 5 : l.mvReposo() > Cuidador.MV_LLENA + 40)
+        if (creible ? l.soc > cuidador.max() + 5 : cuidador.mvReposo() > Cuidador.MV_LLENA + 40)
             return t + "En reposo, pero alta: desconecta el cargador hasta que baje a " + max + ".";
         return t + "En reposo: la tablet funciona con el cargador.";
     }
