@@ -1,5 +1,6 @@
 package com.frako.portarretrato;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -11,6 +12,8 @@ import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -24,6 +27,7 @@ import java.util.Map;
 /**
  * Vigila la batería cada PERIODO_MS y suspende o reanuda la carga según {@link Cuidador}.
  * Sin root, o con otro chip, solo informa: la carga queda como la maneje el sistema.
+ * De paso vigila la interfaz: si se queda bloqueada, reinicia la app.
  */
 public class ServicioBateria extends Service {
     private static final String TAG = "Portarretrato";
@@ -35,6 +39,7 @@ public class ServicioBateria extends Service {
     private static final long COMPROBAR_MS = 120000;    // lo que tarda la corriente media en asentarse
     // Con la carga suspendida deberían ser ~0 mA. Por el USB de un PC, cargando con la pantalla encendida, solo entran ~70.
     private static final int MA_ENTRANDO = 30, MA_SALIENDO = -60;
+    private static final long BLOQUEO_MS = 60000;       // sin respuesta de la interfaz tanto tiempo = no va a volver
 
     /** Último estado para la página, en JSON. Lo lee el puente JavaScript desde otro hilo. */
     private static volatile String ultimo = "null";
@@ -48,6 +53,8 @@ public class ServicioBateria extends Service {
     private long proximoIntento;
     private String problema = "";
     private long suspendidaDesde;   // 0 = la carga no está suspendida
+    private final Handler interfaz = new Handler(Looper.getMainLooper());
+    private volatile long preguntadaDesde;  // 0 = la interfaz ya contestó
 
     static String estadoJson() { return ultimo; }
 
@@ -99,6 +106,7 @@ public class ServicioBateria extends Service {
 
     private void tic() {
         handler.removeCallbacks(ciclo);
+        vigilarInterfaz();
         try {
             if (!cuidar) soltar();
             else if (ayudante == null && SystemClock.elapsedRealtime() >= proximoIntento) conectar();
@@ -108,6 +116,28 @@ public class ServicioBateria extends Service {
             soltar();
         }
         handler.postDelayed(ciclo, PERIODO_MS);
+    }
+
+    /** Android solo avisa de un bloqueo si alguien toca la pantalla, y un portarretrato puede pasar horas sin que lo toquen. */
+    private void vigilarInterfaz() {
+        long ahora = SystemClock.uptimeMillis();    // no cuenta el tiempo con la tablet dormida
+        if (preguntadaDesde == 0) {
+            preguntadaDesde = ahora;
+            interfaz.post(() -> preguntadaDesde = 0);
+        } else if (ahora - preguntadaDesde > BLOQUEO_MS) {
+            reiniciar();
+        }
+    }
+
+    /** Un hilo bloqueado no se puede rescatar: se cierra el proceso y Android vuelve a abrir la página. */
+    private void reiniciar() {
+        Log.e(TAG, "la interfaz no responde: se reinicia la app");
+        PendingIntent abrir = PendingIntent.getActivity(this, 1,
+                new Intent(this, Principal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
+        getSystemService(AlarmManager.class).setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + 5000, abrir);
+        soltar();
+        Process.killProcess(Process.myPid());
     }
 
     private void conectar() {

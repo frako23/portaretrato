@@ -10,10 +10,13 @@
         android:label="@string/app"
         android:theme="@style/Marco">
 
+        <!-- Sin GPU a propósito: el driver PowerVR de la Tab 2 a veces se atasca subiendo una textura y, si en ese
+             momento otro hilo de la app entrega un cuadro, los dos se bloquean para siempre (pantalla congelada). -->
         <activity
             android:name=".Principal"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
             android:exported="true"
+            android:hardwareAccelerated="false"
             android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

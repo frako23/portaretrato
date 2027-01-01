@@ -53,6 +53,11 @@ public class Principal extends Activity {
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        // Sin GPU (ver el manifiesto), el chip de pantalla de la Tab 2 recibiría la ventana tal cual y mostraría el rojo
+        // y el azul intercambiados. Una ventana apenas translúcida pasa antes por SurfaceFlinger, que los ordena bien.
+        WindowManager.LayoutParams ventana = getWindow().getAttributes();
+        ventana.alpha = 0.998f;
+        getWindow().setAttributes(ventana);
         ServicioBateria.iniciar(this);
 
         web = new WebView(this);

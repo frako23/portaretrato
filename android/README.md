@@ -34,6 +34,12 @@ Toca la pantalla > **Recibir por wifi** y sigue las dos indicaciones. No necesit
 - El volumen se ajusta con los botones de la tablet estando en el portarretrato (es el volumen multimedia). Compruébalo con **Probar sonido**.
 - Si el selector de fotos está abierto, el aviso suena, pero solo se ve al volver al portarretrato.
 
+## Si la pantalla se congela
+
+- La app dibuja sin GPU (`hardwareAccelerated="false"` en el manifiesto) a propósito. El driver PowerVR de la Tab 2 a veces se atasca unos instantes (`IMGSRV: HW operation timeout occurred` en el registro) y, con la GPU activada, eso podía bloquear la app para siempre tras unas horas. A cambio, el fundido entre fotos es algo menos fluido.
+- Sin GPU, el chip de pantalla intercambia el rojo y el azul (caras azuladas, círculo de hoy en azul). Por eso la ventana es un 0.2 % translúcida (`ventana.alpha` en `Principal`), que obliga al sistema a componerla antes. Las capturas de pantalla no muestran ese fallo: hay que mirar la tablet.
+- Si aun así la interfaz deja de responder más de un minuto, el servicio de batería reinicia la app sola y anota `la interfaz no responde: se reinicia la app`.
+
 ## Comprobar que controla la carga
 
 Con el cargador puesto, toca la pantalla: el panel muestra el estado de la batería. Cuando la carga lleva más de 2 minutos suspendida, dice cuál de estos casos es el tuyo:
